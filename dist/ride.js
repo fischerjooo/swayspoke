@@ -29,7 +29,7 @@ function createRide(){
  }
  const water=mesh(scene,cube,0x409fa9,0,-1.2,-85,600,1,500)
  let roadSeed=0
- const path=t=>9*sin(t*.019+roadSeed)+4*sin(t*.041+.9*sin(t*.006)+roadSeed*.42)+10*sin(t*.00831+roadSeed*2)+1.4*sin(t*.0571+1.6*cos(t*.003))
+ const path=t=>section(t).bias*gapAt(t)+9*sin(t*.019+roadSeed)+4*sin(t*.041+.9*sin(t*.006)+roadSeed*.42)+10*sin(t*.00831+roadSeed*2)+1.4*sin(t*.0571+1.6*cos(t*.003))
  const slope=t=>path(t+.5)-path(t-.5)
  const scenery=landscape(T,scene,path,sky,water,key)
  // A moving strip of road with continuous grassy banks along both edges.
@@ -73,7 +73,8 @@ function createRide(){
  for(let i=0;i<2;i++){
  const fork=group()
  for(const side of [-1,1]){
- const marker=label(side===-1?'RIDGE   +2.6%':'+2 BOTTLES',3.24,.63,side===-1?'#ddff79':'#8deaff')
+ const marker=label('',3.24,.63)
+ marker.userData.side=side
  fork.add(marker);marker.position.set(side*1.72,3.14,.12)
  mesh(fork,cube,0x203649,side*3.45,1.71,0,.13,3.42,.15)
  }
@@ -154,7 +155,7 @@ function createRide(){
  water.position.y=-1.2-baseY
  roadSeed=r.level*17+(r.seed%67)
  const area=scenery(r)
- $('landmark').textContent=districts[area.type]
+ $('landmark').textContent=area.key==='ridge'&&area.alt>24?'Skyline ridge':area.key==='terraces'&&area.type===0?'Vineyards':districts[area.type]
  const w=$('world').clientWidth,h=$('world').clientHeight
  if(!w||!h)return
  if(w!==width||h!==height){
@@ -170,7 +171,7 @@ function createRide(){
  // Slopes and the grassy median change as the road advances.
  geo.computeVertexNormals()
  }
- const local=section(Math.max(0,distance-9)),following=section(local.base+570)
+ const local=section(Math.max(0,distance-9)),following=section(local.next)
  const gates=local.gates.concat(following.gates)
  for(let i=0;i<arches.length;i++){
  const {gate,light}=arches[i],d=gates[i],z=d-distance
@@ -181,13 +182,30 @@ function createRide(){
  light.color.set(gateColor(r.speed/r.target))
  }
  forks.forEach((fork,i)=>{
- const d=(i?following:local).split
+ const forkData=i?following:local
+ const d=forkData.split
+ if(fork.userData.route!==forkData){
+ fork.userData.route=forkData
+ for(const marker of fork.children){
+ const side=marker.userData.side
+ if(!side)continue
+ const fast=side===forkData.fast
+ const map=marker.material.map,c=map.image,g=c.getContext('2d')
+ g.fillStyle='#102236';g.fillRect(0,0,c.width,c.height)
+ g.fillStyle=fast?'#ddff79':'#8deaff'
+ const reward=fast?' +'+forkData.bonus+'%':' ×'+forkData.count+' H₂O'
+ g.fillText(forkData.names[fast?0:1]+reward,384,c.height*.54,720)
+ map.needsUpdate=true
+ }
+ }
  fork.visible=d-distance<160&&d-distance> -9
  if(fork.visible)fork.position.set(path(d),hill(d),distance-d)
  })
  const available=local.bottles.concat(following.bottles)
  for(let i=0;i<bottles.length;i++){
- const bottle=bottles[i],{d,x}=available[i],z=d-distance
+ const bottle=bottles[i]
+ if(!available[i]){bottle.visible=false;continue}
+ const {d,x}=available[i],z=d-distance
  bottle.visible=z> -4&&z<135&&!r.taken.has(d)
  if(!bottle.visible)continue
  bottle.position.set(path(d)+offset(d,x),hill(d)+.86+.13*sin(r.seconds*3+d),-z)
@@ -256,17 +274,24 @@ function createRide(){
  dots[i].style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))'
  })
  }
- const profileY=f=>13+9*Math.cos(f*2*Math.PI)
- $('profileLine').setAttribute('d',Array.from({length:113},(_,i)=>(i?'L':'M')+(4+i)+' '+profileY(i/112)).join(' '))
+ let chartStart=-Infinity,chartRace,chartLow,chartScale
  function showHill(grade){
  const progress=hillProgress(r)
  if(!progress)return
- const {fraction,climbing,remaining}=progress
- $('grade').classList.toggle('descending',!climbing)
- $('slopeLabel').textContent=(climbing?'▲ Climb  ':'▼ Descent  ')+(grade>.05?'+':'')+(Math.abs(grade)<.05?0:grade).toFixed(1)+'%'
- $('nextSlope').textContent=(climbing?'Crest in ':'Valley in ')+remaining+' m'
- $('profilePoint').setAttribute('cx',4+112*fraction)
- $('profilePoint').setAttribute('cy',profileY(fraction))
+ // A moving 1.12 km profile, with 160 m behind the rider for context.
+ if(chartRace!==r||r.d-chartStart>=170){
+ chartRace=r;chartStart=r.d-160
+ const samples=Array.from({length:113},(_,i)=>elevation(Math.max(0,chartStart+i*10)))
+ chartLow=Math.min(...samples)
+ chartScale=18/Math.max(8,Math.max(...samples)-chartLow)
+ $('profileLine').setAttribute('d',samples.map((v,i)=>(i?'L':'M')+(4+i)+' '+(22-(v-chartLow)*chartScale).toFixed(2)).join(' '))
+ }
+ const {direction,upcoming,remaining}=progress
+ $('grade').classList.toggle('descending',grade<0)
+ $('slopeLabel').textContent=(direction==='Climb'?'▲ ':direction==='Descent'?'▼ ':'— ')+direction+' '+(grade>.05?'+':'')+(Math.abs(grade)<.05?0:grade).toFixed(1)+'%'
+ $('nextSlope').textContent=upcoming+' in '+remaining+' m'
+ $('profilePoint').setAttribute('cx',4+(r.d-chartStart)/10)
+ $('profilePoint').setAttribute('cy',22-(elevation(r.d)-chartLow)*chartScale)
  $('hillStatus').textContent=hillStatus(manual.checked)
  }
  function clock(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
@@ -353,7 +378,7 @@ function createRide(){
  $('play').hidden=true;$('result').hidden=false
  $('placing').textContent=['','1st place','2nd place','3rd place'][r.place]||r.place+'th place'
  const seconds=Math.round(r.seconds)
- $('summary').textContent=clock(seconds)+' · '+(r.d/1000).toFixed(2)+' km · '+r.greens+' of '+r.gate+' green gates · '+r.bottles+' bottles. Bike training continues independently.'
+ $('summary').textContent=clock(seconds)+' · '+(r.d/1000).toFixed(2)+' km · '+r.greens+' of '+r.gate+' green gates · '+r.bottles+' bottles · '+r.discoveries.size+' landmarks. Bike training continues independently.'
  }
  function loop(now){
  if(!onRide)return
@@ -389,9 +414,12 @@ function createRide(){
  $('goal').textContent='Gate · '+r.target.toFixed(1)+' km/h'
  $('goal').style.color=gateColor(r.speed/r.target)
  $('bonus').textContent=r.boost>0?'Boost '+r.boost.toFixed(1)+' s':r.greens+' / '+r.gate+' green'
- const stage=r.d-section(r.d).split
+ const junction=section(r.d),stage=r.d-junction.split
+ const shortcut=junction.names[0]+' +'+junction.bonus+'%'
+ const drinks=junction.names[1]+' ×'+junction.count+' H₂O'
+ const choice=junction.fast<0?[shortcut,drinks]:[drinks,shortcut]
  const flash=r.seconds<r.until
- const note=r.finish?'':!steering.active?'Enable camera to steer':!ready?'Lean gently left and right':!running?r.seconds?'Race paused':'Ready to race':!manual.checked&&!live?'Waiting for bike watts · or choose Demo speed':!manual.checked&&['Paused','Stopped'].includes(bike.session)?'Start bike training to continue':flash?r.banner:drive===0?(manual.checked?'Increase demo speed':'Pedal to move'):stage> -40&&stage<0?'Left · faster ridge   /   Right · bottle route':gapAt(r.d)>0&&stage<18?(r.x<0?'Ridge · +2.6%':'Bottle route'):''
+ const note=r.finish?'':!steering.active?'Enable camera to steer':!ready?'Lean gently left and right':!running?r.seconds?'Race paused':'Ready to race':!manual.checked&&!live?'Waiting for bike watts · or choose Demo speed':!manual.checked&&['Paused','Stopped'].includes(bike.session)?'Start bike training to continue':flash?r.banner:drive===0?(manual.checked?'Increase demo speed':'Pedal to move'):stage> -52&&stage<0?'← '+choice[0]+'   /   '+choice[1]+' →':gapAt(r.d)>0&&stage<18?choice[r.x<0?0:1]:''
  $('gameNote').style.color=flash&&running?r.tint:'white'
  $('gameNote').textContent=note;$('gameNote').hidden=!note
  frame=requestAnimationFrame(loop)

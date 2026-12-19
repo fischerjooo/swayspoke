@@ -97,7 +97,7 @@ async function run(){
     await page.click('#gameTab')
     await page.waitForFunction(()=>document.querySelector('#scene').width>500)
     assert.equal(await page.locator('#play').isDisabled(),false)
-    assert.equal(await page.locator('#course option').count(),11)
+    assert.equal(await page.locator('#course option').count(),15)
     assert.equal(await page.locator('#difficulty option').count(),16)
     assert.equal(await page.locator('#minutes option').count(),7)
     await page.check('#manual')
@@ -107,6 +107,8 @@ async function run(){
     // Synthetic neutral steering and accelerated simulation live only in this test page.
     await page.evaluate(()=>{
       Object.defineProperties(steering,{active:{get:()=>true},tracked:{get:()=>true},value:{get:()=>0}})
+      const startRace=newRace
+      newRace=(...args)=>startRace(...args,412)
       const simulate=raceStep
       raceStep=(r,...args)=>{
         if(window.advance){
@@ -123,6 +125,10 @@ async function run(){
       ['fork',1280,800,10,25,'fork','Castle fork · tablet landscape'],
       ['tunnel',800,1280,3,10,45,'Tunnel · tablet portrait'],
       ['peloton',844,390,5,50,53,'50 riders · phone landscape'],
+      ['terraces',1024,768,11,8,105,'Vineyard steps · tablet'],
+      ['ridge',915,412,12,10,762,'Skyline ridge · phone landscape'],
+      ['bluffs',1024,768,13,12,195,'Harbour bluffs · tablet'],
+      ['summits',1024,768,14,9,465,'Twin summits · tablet'],
       ['coast',1366,768,6,16,80,'Coast · laptop']
     ]
     for(const [name,width,height,course,total,advance,title] of scenes){
@@ -145,7 +151,7 @@ async function run(){
       assert.equal(await page.locator('#fieldSize').innerText(),String(total))
       if(name==='ascent'||name==='descent'){
         assert.match(await page.locator('#slopeLabel').innerText(),name==='ascent'?/Climb/:/Descent/)
-        assert.match(await page.locator('#nextSlope').innerText(),name==='ascent'?/Crest/:/Valley/)
+        assert.match(await page.locator('#nextSlope').innerText(),name==='ascent'?/Steeper|Crest/:/Climb|Valley/)
       }
       await capture(name,title)
     }

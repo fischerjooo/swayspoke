@@ -128,14 +128,87 @@ function landscape(T,scene,path,sky,water,sun){
  item('cone',beacon?0xc84338:0x454577,x,h+3.45,z,2.4,beacon?3.5:6,2.4)
  if(!beacon){pole(0x473433,x,h+7,z,.058,2,.058);box(0xe54542,x+1,h+7.5,z,2,.94,.06)}
  }
+ // Paired roadside destinations let each branch pass a different landmark.
+ function landmark(kind,x,z){
+ const cream=0xffe6ab,wood=0x79462a,red=0xc84934
+ if(kind===0){
+ for(let j=-1;j<=1;j++){
+ tree(x,z+j*4,1,false)
+ for(let k=0;k<8;k++)item('oval',red,x+sin(k*2)*1.3,3.8+cos(k),z+j*4+cos(k*2),.2,.22,.2)
+ }
+ }else if(kind===1||kind===3||kind===9){
+ for(let j=-1;j<=1;j++){
+ const u=z+j*4,c=j?red:0x189386
+ for(const side of [-1,1])pole(wood,x+side*1.6,1.35,u,.07,2.7,.07)
+ for(let k=-3;k<=3;k++)box(k%2?c:cream,x+k*.55,2.7,u,.56,.27,3.6)
+ box(wood,x,.52,u,3.1,1,1.7)
+ for(let k=-3;k<=3;k++)item('oval',one(accents),x+k*.41,1.16,u,.24,.25,.6)
+ crowd(x, u+1.4)
+ }
+ }else if(kind===2){
+ box(cream,x,6,z,4,12,4)
+ for(const dir of [-1,1]){
+ box(0x392d33,x,10,z+dir*2.01,2.1,2.8,.1)
+ item('tower',0xe8a235,x,10,z+dir*2.16,.83,1.58,.65)
+ }
+ item('roof',red,x,14,z,3.75,4,3.75,0,PI/4)
+ pole(0xf6be56,x,16.3,z,.09,1.9,.09)
+ }else if(kind===4){
+ for(let j=-2;j<=2;j++)tree(x,z+j*3,1.35+rng(),true)
+ }else if(kind===5||kind===7){
+ for(let j=-1;j<=1;j++){
+ const u=z+j*4
+ for(const side of [-1,1])box(j===0?0xea9630:0x149682,x+side*.92,1.1,u,3,.12,3,0,0,-side*.91)
+ box(0x393e51,x,.6,u+1.43,1.15,1.26,.11)
+ }
+ for(let j=0;j<4;j++)crowd(x+1.8,z+j*.92)
+ }else if(kind===6){
+ pole(0xd5dae1,x,2.6,z,3.6,5.2,3.6)
+ item('oval',0xf3f2dd,x,5.2,z,3.6,3.6,3.6)
+ pole(0x315572,x,5.3,z,3.75,.52,3.75)
+ item('pole',0x1b3951,x,8.1,z+2.6,.65,6,.65,PI/3)
+ item('pole',0x7fdaff,x,9.6,z+5.23,.57,.15,.57,PI/3,0,0,true)
+ }else if(kind===8){
+ box(0xc69b78,x,3,z,4,6,13)
+ for(const dir of [-1,1])tower(x,z+dir*6,false)
+ }else if(kind===10)tower(x,z,true)
+ else{
+ for(let j=-2;j<=2;j++)pole(wood,x,1,z+j*2,.13,2.1,.13)
+ box(0xe4b878,x,.63,z,4,.28,10)
+ for(let j=-1;j<=1;j++){
+ pole(cream,x,3.4,z+j*3,.05,6,.05)
+ box(one(accents),x+.62,4,z+j*3,1.28,1.86,.06)
+ }
+ }
+ }
+ const midpoint=start+15,leg=legAt(midpoint),fork=section(midpoint)
+ const destination=Math.floor((fork.split+fork.end)/60)===index
+ const summit=leg&&leg.grade===0&&leg.alt>12
+ const ridge=leg?.key==='ridge'&&leg.alt>24
+ const special=destination||index%6===2
  const town=type===4||type===5
- const tunnel=type===3&&Math.sin(index*.92+seed)+.5*Math.cos(index*.36+seed)>-.3
+ const tunnel=type===3&&!destination&&Math.sin(index*.92+seed)+.5*Math.cos(index*.36+seed)>-.3
  const grass=palettes[type][0]
  for(let j=0;j<10;j++){
  const d=start+j*3+1.5,z=start-d,x=path(d),gap=gapAt(d)
  for(const side of [-1,1]){
  const coast=type===6&&side===1
  const center=x+side*(gap+4)
+ if(ridge&&!destination){
+ // Leave the valley open beneath the ridgeline. Keep the verge solid under the rails.
+ box(0x887f73,center+side*1.1,-6.1,z,3.8,12,3.7)
+ item('stone',0x7d786b,center+side*3,-11,z,4,8+rng()*2,4)
+ pole(0xece3c7,center,.36,z,.095,.9,.095)
+ const yaw=-Math.atan((loc(d+1,side*4)-loc(d-1,side*4))*.5)
+ box(0xc04129,center,.77,z,.13,.16,3.55,0,yaw)
+ if(j%3===0)box(0xffe6a3,center,.77,z,.15,.18,.88,0,yaw)
+ continue
+ }
+ if(coast){
+ const drop=roadHeight(d)+2
+ box(0x877363,center+1,-drop/2-.05,z,2.4,drop,3.6)
+ if(destination||special)box(0x97795d,center+4,-drop/2-.05,z,10,drop,3.6)
+ }
  if(!coast)box(town?0xd4c4ae:grass,center+side*25,-.61,z,50,1.2,3.07)
  if(tunnel){
  const k=4.78+gap
@@ -146,6 +219,7 @@ function landscape(T,scene,path,sky,water,sun){
  if(!(j%2))box(0xffd07e,x+side*2.31,5.52,z,.36,.15,1.88,0,0,0,true)
  continue
  }
+ if(special&&(!coast||destination))continue
  if(coast){
  box(0xab6846,center,.39,z,.14,.83,.14)
  box(0xe7ca93,center,.68,z,.14,.15,3.5,0,-Math.atan((loc(d+1,4)-loc(d-1,4))*.5))
@@ -179,6 +253,50 @@ function landscape(T,scene,path,sky,water,sun){
  }
  }
  const side=index%2?1:-1,d=start+15
+ if(destination){
+ for(const dir of [-1,1]){
+ const kind=fork.theme*2+(dir===fork.fast?0:1)
+ landmark(kind,loc(d,dir*8.6),-15)
+ }
+ }else if(ridge&&index%4===2){
+ const center=path(d)
+ // Gondolas over the pass, suspended between two stone piers.
+ for(const dir of [-1,1]){
+ pole(0x384556,center+dir*22,-4,-15,.55,32,.55)
+ box(0x586776,center+dir*22,12,-15,2,.48,2)
+ }
+ box(0x252a35,center,12,-15,49,.09,.09)
+ for(let n=-2;n<=2;n++){
+ const x=center+n*9+1
+ pole(0x25394b,x,11,-15,.084,2,.084)
+ box(0xe73729,x,8.8,-15,3.2,2.62,2.42)
+ box(0x15344a,x,9.12,-15,3.28,1.42,2.52)
+ box(0xfff0d7,x,10.18,-15,3.34,.24,2.58)
+ for(let k=-1;k<=1;k++)box(0xf34a30,x+k,9.15,-13.7,.1,1.55,.1)
+ }
+ }else if(special&&!tunnel&&!ridge){
+ const types=[[0,1],[4,5],[6,7],[6,7],[2,3],[3,9],[10,11],[8,2]]
+ const kind=summit?6:one(types[type])
+ landmark(kind,loc(d,(type===6?-1:side)*9.2),-15)
+ }
+ if(summit&&index%2===0){
+ for(const dir of [-1,1]){
+ const u=loc(d,dir*4.52)
+ pole(0xede6cb,u,2.55,-15,.065,5.1,.065)
+ box(one(accents),u+dir*.61,4.55,-15,1.26,.83,.08)
+ crowd(u+dir,-15)
+ }
+ }
+ if(leg?.key==='terraces'&&type===0&&!special){
+ for(const dir of [-1,1])for(let row=0;row<5;row++){
+ for(let j=0;j<5;j++){
+ const u=loc(start+3+j*6,dir*(7+row*2.7))
+ box(0xb68956,u,.86,-3-j*6,.12,1.7,.12)
+ item('leaf',row%2?0x719430:0x4c782f,u,1,-3-j*6,.88,.69,3.3)
+ }
+ }
+ }
+ if(!special&&!ridge){
  if(type===0&&index!==0&&noise(index+seed*3)>.81)mill(loc(d,side*(10+4*rng())),-15)
  if(type===0&&index===0)mill(loc(start+28,-11),-28)
  if(type===0&&index%2===0){
@@ -190,16 +308,20 @@ function landscape(T,scene,path,sky,water,sun){
  }
  }
  if(type===6&&rng()<.34){
- const u=loc(d,18+rng()*24)
- box(0x995439,u,-.46,-15,4.2,.53,1.53)
- pole(0x573f39,u,2.1,-15,.055,5.25,.055)
+ const u=loc(d,18+rng()*24),sea=-roadHeight(d)
+ box(0x995439,u,sea-.46,-15,4.2,.53,1.53)
+ pole(0x573f39,u,sea+2.1,-15,.055,5.25,.055)
  for(let row=0;row<20;row++){
  const w=2.24*(20-row)/20
- box(0xfff5dc,u+w*.5,.1+row*.226,-15,w,.237,.08)
- box(row<4?0xf66b3b:0xffe6ab,u-.41*w,.08+row*.19,-15,.8*w,.2,.08)
+ box(0xfff5dc,u+w*.5,sea+.1+row*.226,-15,w,.237,.08)
+ box(row<4?0xf66b3b:0xffe6ab,u-.41*w,sea+.08+row*.19,-15,.8*w,.2,.08)
  }
  }
- if(type===6&&noise(index+seed)>.87)tower(loc(d,13),-15,true)
+ if(type===6&&noise(index+seed)>.87){
+ const x=loc(d,13),drop=roadHeight(d)+3
+ item('stone',0x877363,x,-drop*.55,-15,5,drop*.65,5)
+ tower(x,-15,true)
+ }
  if(type===7&&(index===1||noise(index+seed)>.79)){
  const x=loc(d,side*18)
  box(0xb3988d,x,3,-15,14,6,6)
@@ -211,6 +333,7 @@ function landscape(T,scene,path,sky,water,sun){
  for(const s of [-1,1])for(let i=0;i<7;i++){
  const q=start+i*4
  item('leaf',one([0x588443,0x9aaa53,0x688147]),loc(q,s*(23+rng()*10)),0,-i*4,8,rng()*7+2,7)
+ }
  }
  }
  for(const [key,items] of Object.entries(draws)){
@@ -239,7 +362,7 @@ function landscape(T,scene,path,sky,water,sun){
  if(!chunks.has(i)){
  const lookahead=(i*30-r.d)/Math.max(3,r.speed/3.6||r.target/3.6)
  const future=now+lookahead>=area.end
- const type=future?nextDistrict(r).type:t
+ const type=legAt(i*30+15)?.type??(future?nextDistrict(r).type:t)
  chunks.set(i,build(i,type,r.seed))
  }
  const c=chunks.get(i)
