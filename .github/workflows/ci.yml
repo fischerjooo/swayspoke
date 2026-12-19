@@ -1,0 +1,54 @@
+name: Validate
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: validate-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+      - run: npm run budget
+      - name: Install browser test runner
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Responsive screenshots, simulated devices and race playtests
+        run: npm run e2e
+      - name: Keep browser and performance reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            artifacts/
+            _site/screenshots/
+          retention-days: 14
+      - name: Stage tested app for publishing
+        uses: actions/upload-artifact@v4
+        with:
+          name: tested-site
+          path: _site/
+          retention-days: 90
+          if-no-files-found: error

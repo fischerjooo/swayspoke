@@ -1,0 +1,82 @@
+[hidden]{display:none!important}
+.tabs,.gamebar,.switch,#speedBox,.hud{display:flex;align-items:center;gap:12px}
+.tabs{margin:18px 0;border-bottom:1px solid var(--line);padding-bottom:14px}
+.tabs button:not(#config){background:none;border:0;color:var(--muted);font-size:16px}
+.tabs button.active:not(#config){color:var(--lime);background:#222d1b}
+#config{margin-left:auto}
+.steps button{touch-action:manipulation;user-select:none}
+#settings{width:min(500px,96vw);max-width:96vw;padding:20px;max-height:94dvh}
+#settings p,.instructions{font-size:14px;color:#b9c4cc;line-height:1.4;margin:12px 0}
+#settings button,.gamebar button{padding:11px 15px}
+.preview{position:relative;background:#090e11;width:min(100%,calc(34dvh * var(--ratio,1.33333)));margin:auto;aspect-ratio:var(--ratio,1.33333);border-radius:14px;overflow:hidden;display:grid;place-items:center}
+.preview video,#focusBand,.preview i{position:absolute}
+.preview video{width:100%;height:100%;transform:scaleX(-1);object-fit:contain;inset:0}
+#focusBand{left:0;right:0;border-block:1px dashed #fff8;box-shadow:0 0 0 300px #03070b88}
+.preview i{height:100%;width:2px;background:#fff8;left:50%}
+#tracker{width:3px;transition:left 65ms linear;background:var(--lime);box-shadow:0 0 15px #bbff5599;opacity:0}
+.leanbar{height:7px;position:relative;background:#394149;border-radius:6px;margin:15px 6px}
+.leanbar:before,.leanbar i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);content:"";background:white;width:2px;height:12px}
+.leanbar i{left:var(--steer,50%);border-radius:50%;background:var(--lime);width:15px;height:15px;box-shadow:0 0 0 2px #121911}
+#tuning label{display:grid;align-items:center;grid-template-columns:115px 1fr 48px;gap:10px;font-size:14px;margin:14px 0}
+input{accent-color:var(--lime);cursor:pointer;min-width:0}
+input[type=range]{width:100%;margin:0}
+output{color:var(--lime);text-align:right;font-size:14px;white-space:nowrap}
+.switch{font-size:14px;gap:6px}
+.switch input{width:18px;height:18px}
+#world{height:clamp(355px,65dvh,830px);position:relative;overflow:hidden;border-radius:20px;background:#375661}
+#scene{display:block;width:100%;height:100%;margin:0}
+.hud,#gameNote,#world .leanbar{position:absolute;left:50%;transform:translateX(-50%);margin:0;white-space:nowrap}
+.hud,#gameNote{background:#0b141ecc;border:1px solid #ffffff24;border-radius:16px;font-size:15px;padding:12px 18px;font-weight:600;backdrop-filter:blur(8px)}
+.hud{top:16px;gap:24px}.hud b{font-size:20px}.gold{color:#ffdc76}
+#world .leanbar{bottom:22px;width:180px;background:#101921ae}
+#gameNote{bottom:50px;max-width:94%;text-align:center;white-space:normal;width:max-content}
+.gamebar{margin-top:14px;flex-wrap:wrap}
+#speedBox{flex:1;min-width:170px;max-width:360px}
+#game{margin-bottom:20px}
+body.playing main>.row,body.playing .grid,body.playing footer{display:none}
+body.playing .training{margin-bottom:26px}
+@media(max-width:620px){.tabs{gap:4px;margin:10px 0;padding-bottom:10px}.tabs button,.tabs button:not(#config){padding:10px;font-size:14px}.hud{font-size:13px;gap:13px;padding:10px}.hud b{font-size:16px}.gamebar{gap:8px}.gamebar button{font-size:13px;padding:11px}.preview{width:min(100%,calc(30dvh * var(--ratio,1.33333)))}.gamebar .switch{flex:auto}#tuning label{grid-template-columns:94px 1fr 40px}}
+@media(max-height:550px){body.playing header{height:50px}body.playing .tabs{margin:3px;padding-bottom:3px}#world{height:calc(100dvh - 115px);min-height:230px}}
+#config.recording{border-color:var(--lime);color:var(--lime)}
+#config.recording:before{content:'';width:7px;height:7px;background:currentColor;border-radius:50%}
+@media(max-width:390px){#config svg{display:none}.tabs button:not(#config){padding:9px 7px}}
+
+#tracking{min-height:1.5em;font-variant-numeric:tabular-nums}
+.leanbar i{transition:left 55ms linear}
+#neutralBand{position:absolute;height:100%;top:0;left:50%;transform:translateX(-50%);background:#c0fa551e;border-inline:1px solid #c0fa5590}
+.racebar,#raceInfo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.racebar{margin:0 0 15px}
+.racebar h2{font-size:23px;letter-spacing:-.7px;margin-bottom:4px}
+.racebar span{font-size:14px;color:var(--muted)}
+#difficulty{font-size:15px;cursor:pointer;background-color:#1a222b;border-radius:12px}
+#party{position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:none}
+.rank{color:var(--lime)}
+.course{position:absolute;top:0;width:100%;height:5px;background:#08233555}
+#progress{height:100%;display:block;background:var(--lime);width:0}
+#raceInfo{position:absolute;left:15px;right:15px;bottom:15px;pointer-events:none}
+#raceInfo span{font-size:14px;background:#0a1929e8;border-radius:10px;padding:9px 13px;font-weight:600}
+#bonus{color:#8deaff}
+#result{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);width:min(90%,375px);text-align:center;background:#0a1626ed;padding:24px;border:1px solid #ffffff44;border-radius:20px}
+#placing{font-size:32px;color:var(--lime)}
+#summary{line-height:1.55}
+#again{margin:auto}
+#world .leanbar{bottom:30px}
+#gameNote{bottom:67px}
+@media(max-width:740px){.racebar h2{font-size:18px}.racebar span{font-size:13px}#difficulty{font-size:14px}.racebar{gap:4px}#raceInfo{left:7px;right:7px;bottom:7px}#raceInfo span{font-size:12px;padding:7px}#world .leanbar{bottom:47px;width:135px}#gameNote{bottom:68px;font-size:13px;padding:8px 11px}.hud{gap:11px}}
+@media(max-height:550px){.racebar{margin-bottom:5px}.racebar h2{display:none}#world{height:calc(100dvh - 163px)}}
+.racebar{justify-content:flex-start;align-items:end;gap:14px;flex-wrap:wrap}
+.racebar>div{margin-right:auto;align-self:center}
+.racebar label{display:grid;gap:5px;font-weight:600;font-size:14px;color:#c4cbd2}
+#course,#difficulty,.timeInput{font:500 15px Arial;background-color:#1a222b;border:1px solid #48535c;height:43px;border-radius:11px;color:white}
+.timeInput{display:flex;align-items:center;padding:0 10px;gap:4px}
+#minutes{background:none;border:0;color:white;width:57px;font:600 16px Arial}
+.racebar select:disabled,#minutes:disabled{opacity:.77}
+#remaining{color:#fff;font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+@media(max-width:850px){.racebar{display:grid;grid-template-columns:1fr 1fr;gap:8px}.racebar>div{margin:0}.racebar label{min-width:0;gap:3px;font-size:13px}.racebar select{width:100%;min-width:0}#difficulty,#course,.timeInput{font-size:14px;height:39px}.racebar h2{display:block;font-size:18px}.hud{gap:10px;font-size:13px;padding:10px}#remaining{font-size:15px}}
+@media(max-width:480px){.hud{width:96%;justify-content:space-between;font-size:12px;gap:3px}.hud b,#remaining{font-size:14px}#course,#difficulty{font-size:13px;padding-left:7px}.racebar h2{font-size:16px}}
+@media(max-height:550px) and (min-width:680px){.racebar{display:flex;flex-wrap:nowrap;gap:8px}.racebar>div{margin-right:auto}.racebar label{display:flex;font-size:0}.racebar h2{display:block;font-size:16px}.timeInput{height:39px}}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#installPanel{border-block:1px solid var(--line);margin:16px 0;padding-top:12px}
+@media(display-mode:standalone),(display-mode:fullscreen){#installPanel{display:none}}
+#version{order:5;color:var(--muted);font:13px monospace}
+@media(max-width:620px){.tabs{flex-wrap:wrap}#version{flex-basis:100%;text-align:right;padding:0 6px}}

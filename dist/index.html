@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover"><title>SwaySpoke • SX600 Ride Console</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="icons/mark.svg">
+<link rel="apple-touch-icon" href="icons/180.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SwaySpoke">
+<meta name="theme-color" content="#0a0d10">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0d10;color:#f6f8fa;font:16px Arial,sans-serif;--lime:#c0fa55;--line:#2a3036;--muted:#aab2bb;font-variant-numeric:tabular-nums}main,header{width:min(1140px,92%);margin:auto}nav{border-bottom:1px solid var(--line)}header,.row,button,.label,footer,.brand{display:flex;align-items:center;gap:10px}header{height:82px}.brand{font-size:29px;font-weight:900;letter-spacing:-1.6px;font-style:italic;margin-right:auto}.mark{background:var(--lime);width:10px;height:25px;transform:skew(-26deg);box-shadow:13px 0 var(--lime),26px 0 var(--lime);margin:0 31px 0 6px}button{font:600 14px Arial;cursor:pointer;background:#23292f;border:1px solid #343b41;color:inherit;padding:13px 18px;border-radius:12px;justify-content:center}button:hover{filter:brightness(1.15)}button:disabled{opacity:.42;cursor:default}.primary{background:var(--lime);color:#101509;border-color:transparent}.label,footer,#state{font-size:14px;color:var(--muted)}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}#state{margin-right:12px}#state:before,.badge:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:8px}.row,footer{justify-content:space-between}h1{font-size:34px;letter-spacing:-1.25px;margin:0 0 8px}main>.row{margin:34px 0 24px}.badge{color:#c6d1de;font-size:14px;background:#1a2027;border:1px solid #303842;padding:8px 13px;border-radius:22px}.badge:before{color:#77c7ff}.live,.live:before{color:var(--lime)}.grid,.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}article{background:#15191e;border:1px solid var(--line);border-radius:22px;overflow:hidden;padding:25px}#hero{grid-column:span 2;display:flex;flex-direction:column;justify-content:space-between;background:linear-gradient(0deg,#070e14fa,transparent 58%),linear-gradient(90deg,#08121beb,transparent 86%),url(road.png) center/cover,#203747;padding:32px}.big{font-size:clamp(74px,8vw,112px);letter-spacing:-.07em;font-weight:600;line-height:1.22}.unit{font-size:18px;color:var(--muted);letter-spacing:0;font-weight:400;margin-left:9px}#hero .unit,#hero .label{color:#e1e6ea}.stats{padding-top:21px;border-top:1px solid #ffffff36}.stats b{font-size:27px;letter-spacing:-.8px;display:inline-block;margin-top:8px}.stats .unit{font-size:15px;margin-left:5px}.stats svg,#hero svg,#control svg{color:var(--lime)}h2{font-size:17px;margin:0;letter-spacing:-.35px}.dial{position:relative;text-align:center;margin:15px auto 0;width:min(100%,250px);aspect-ratio:1.55}.dial svg{width:100%;height:100%;stroke-width:10;stroke-linecap:butt}.number{position:absolute;bottom:7%;width:100%;font-size:60px;font-weight:bold;letter-spacing:-3px}.number small{display:block;color:var(--muted);font-size:14px;letter-spacing:0;font-weight:400;margin-top:3px}.buttons{display:flex;gap:12px;margin-top:10px}.buttons button{flex:1;font-size:29px;padding:7px}#hint{font-size:14px;color:var(--muted);text-align:center;margin:14px 0 0}.metric{padding-bottom:0}.metric svg{color:var(--accent)}.metric b{font-size:48px;letter-spacing:-2px;display:inline-block;margin-top:17px}canvas{display:block;margin:10px -25px 0;width:calc(100% + 50px);height:83px}footer{margin:19px 0 35px}footer button{padding:10px 0;background:none;border:none;color:#ccd4db}#notice{background:#202b35;border-radius:12px;padding:15px;margin-bottom:16px;line-height:1.5}dialog{background:#181e24;color:white;max-width:min(440px,93%);border:1px solid #39424b;border-radius:20px;line-height:1.55}dialog::backdrop{background:#000a}dialog p{color:#c0cad4;overflow-wrap:anywhere}dialog h2{font-size:22px}
+@media(max-width:760px){header{height:68px}#state{display:none}.grid{gap:10px}#hero,#control{grid-column:span 3}#hero{min-height:290px;padding:20px}#control{padding:17px;display:grid;grid-template-columns:1fr 1fr}.dial{grid-row:2/4;width:150px;margin:10px 0 0}.number{font-size:35px}.number small{font-size:12px}.buttons{grid-row:2;align-items:center}.buttons button{padding:4px}#hint{grid-column:2;margin:0;font-size:13px}.metric{padding:15px 10px 0}.metric b{font-size:30px;display:block}.metric .unit{font-size:14px;margin:0}.metric h2{font-size:14px}.metric .label{gap:4px;color:#eee}.metric svg{width:16px}canvas{height:55px;margin:8px -10px 0;width:calc(100% + 20px)}.stats{gap:5px}.stats b{font-size:20px}.stats .label{gap:4px;font-size:13px}.stats .unit{font-size:12px}h1{font-size:26px}main>.row{margin:22px 0 16px}.badge{font-size:12px;padding:7px 9px}footer{flex-wrap:wrap;font-size:13px}.stats svg{width:15px}}
+@media(max-width:420px){.metric svg,.stats svg{display:none}.dial{width:125px}.number{font-size:29px}.stats b{font-size:18px}.metric h2{font-size:13px}}
+
+.training{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:20px 24px;margin-bottom:18px}
+.training section+section{padding-left:24px;border-left:1px solid var(--line)}
+.training p{font-size:14px;color:var(--muted);margin:10px 0 0;line-height:1.4}
+.training .label{margin-top:14px;flex-wrap:wrap}
+.training button{flex:1;padding:12px 10px}
+#stop{color:#ffa3a7;border-color:#77474b;background:#382326}
+select{appearance:none;padding-right:32px!important;background-image:linear-gradient(45deg,transparent 50%,white 50%),linear-gradient(135deg,white 50%,transparent 50%)!important;background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%!important;background-size:5px 5px!important;background-repeat:no-repeat!important;width:auto;padding:10px;background:#0d1116;color:white;border:1px solid #525d68;border-radius:10px;font:600 17px Arial}
+#session,#accepted{font-size:14px;color:var(--lime)}
+#diagnostics{white-space:pre-line}
+@media(max-width:760px){.training{grid-template-columns:1fr;padding:16px;gap:16px;margin-bottom:10px}.training section+section{padding:16px 0 0;border:0;border-top:1px solid var(--line)}}
+
+#hero{grid-column:span 3;min-height:320px}
+.effort{text-align:center}
+.steps{display:flex;align-items:center;justify-content:center;gap:12px;margin:6px auto 0;max-width:380px}
+.steps strong{font-size:44px;min-width:76px;letter-spacing:-2px}
+.steps button{font-size:28px;padding:5px 16px}
+.training #hint{margin:5px 0 0;font-size:14px}
+#readout{white-space:pre-line}
+@media(max-width:760px){#hero{min-height:260px}}
+#fullscreen{min-height:48px}
+@media(max-width:760px){#screenLabel{display:none}#fullscreen{padding:10px;min-width:44px;min-height:44px}#connect{padding:11px 12px}}
+@media(max-width:365px){header{gap:6px}.brand{font-size:22px}#connect{padding:11px 8px;gap:4px}}
+.brand{font-size:clamp(16px,3vw,26px)}
+@media(max-width:520px){header .mark{display:none}.brand{letter-spacing:-.7px}header{gap:5px}}
+</style><link rel="stylesheet" href="ride.css?v=9">
+<nav><header><div class="brand"><i class="mark"></i>SwaySpoke</div><span id="state">Disconnected</span><button id="fullscreen" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path id="corners" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg><span id="screenLabel">Full screen</span></button><button class="primary" id="connect"><i data-icon="bt"></i><span id="action">Connect bike</span></button></header></nav>
+<main>
+<div class="tabs"><span id="version">Local build</span><button class="active" id="consoleTab" aria-pressed="true">Console</button><button id="gameTab" aria-pressed="false">Race</button><button id="config"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Config</button></div>
+<div class="row"><div><h1>Ride console</h1><div class="label"><i data-icon="bike"></i>Sportstech SX600</div></div><div class="badge" id="mode">Ready to pair</div></div>
+<div hidden id="notice" role="status"></div>
+<section id="game" hidden>
+<div class="racebar"><div><h2 id="landmark">Windmill country</h2><span id="targetText"></span></div>
+<label>Course<select id="course"></select></label>
+<label>Ride time <span class="timeInput"><input type="number" id="minutes" min="1" max="180" required step="1" value="15" inputmode="numeric"> min</span></label>
+<label>Difficulty
+<select id="difficulty" aria-label="Race difficulty"><option value="60">Easy · 60 W</option><option value="100" selected>Normal · 100 W</option><option value="150">Hard · 150 W</option><option value="200">Expert · 200 W</option></select></label></div>
+<div id="world">
+<canvas id="scene" aria-label="Timed cycling race"></canvas>
+<canvas id="party" aria-hidden="true"></canvas>
+<div class="hud"><span id="remaining">15:00</span><span class="rank"><b id="rank">10</b> / 10</span><span><b id="kph">0</b> km/h</span><span id="drive">Bike watts</span><span id="km">0 m</span></div>
+<div class="course"><i id="progress"></i></div>
+<div id="raceInfo"><span id="goal"></span><span id="bonus"></span></div>
+<div id="result" hidden><h2 id="placing"></h2><p id="summary"></p><button class="primary" id="again">Race again</button></div>
+<div class="leanbar"><i></i></div><div id="gameNote" role="status">Enable camera to steer</div>
+</div>
+<div class="gamebar"><button id="play" class="primary">Enable camera</button><button id="restart">Reset race</button>
+<label class="switch"><input id="manual" type="checkbox"> Demo speed</label>
+<label id="speedBox" hidden><input aria-label="Manual speed" id="pace" type="range" min="0" max="55" value="22"><output id="paceOut">22 km/h</output></label></div>
+<p class="instructions">Lean to pass, then straighten up to hold your line. At each fork, take the left ridge for a faster road or the right route for two extra bottles. Each bottle gives a 12% boost for five seconds. Beat the gate speed for green lights and confetti.</p>
+</section>
+<article class="training">
+<section><div class="row"><h2>Bike training</h2><span id="session" role="status"></span></div>
+<div class="label"><button id="start" class="primary">Start</button><button id="pause">Pause</button><button id="stop">Stop</button></div>
+<p id="sessionHint"></p></section>
+<section class="effort">
+<h2>Effort level</h2>
+<div class="steps"><button id="minus" aria-label="Decrease effort">−</button><strong id="level" aria-live="polite">—</strong><button class="primary" id="plus" aria-label="Increase effort">+</button></div>
+<p id="hint" role="status"></p></section></article>
+<section class="grid">
+<article id="hero"><div><div class="label"><i data-icon="speed"></i><h2>Speed</h2></div><span class="big" id="speed">—</span><span class="unit">km/h</span></div>
+<div class="stats"><div><div class="label"><i data-icon="time"></i>Ride time</div><b id="time">—</b></div><div><div class="label"><i data-icon="distance"></i>Distance</div><b id="distance">—</b><span class="unit">km</span></div><div><div class="label"><i data-icon="fire"></i>Calories</div><b id="calories">—</b><span class="unit">kcal</span></div></div></article>
+</section>
+<footer><button id="help"><i data-icon="help"></i>Connection help</button><span id="history">Last 60 seconds</span><button id="demo">Try demo</button></footer>
+</main>
+<dialog id="guide"><h2>Connect your SX600</h2><p>Open this page directly in Chrome on Android, Windows or Mac. Turn on Bluetooth and wake the bike console. Close other fitness apps connected to the bike.</p><p>Choose Connect bike and select your bike in the Bluetooth picker. Its name may start with ZV-. Start pedaling to see readings.</p><p>This app uses the Bluetooth Fitness Machine Service (FTMS). Older consoles may use another protocol. Missing readings appear as dashes. Start and Stop control the bike workout. They do not select a built-in course or physically brake the flywheel. Use − or + to change effort by one level. A live level comes from the bike. If the bike omits it, the app labels the SX600 starting value of 10 as a default and any unverified request as a target. Compare with your console.</p><p>Check resistance on the console. Disconnecting leaves the bike at its current setting. Use the bike’s physical controls to stop.</p><p id="readout"></p><p id="diagnostics"></p><form method="dialog"><button class="primary">Got it</button></form></dialog>
+<dialog id="settings"><div class="row"><h2>Steering config</h2><button id="done">Done</button></div>
+<p>Lean gently both ways. Return to your usual riding posture and tap Center here. Neutral steering holds your lane. Video stays on this device. The green Config button means your camera is on. Turn it off here when you finish.</p>
+<div class="preview" id="preview"><video id="webcam" muted playsinline autoplay></video><span id="offLabel">Camera off</span><div id="focusBand"></div><span id="neutralBand"></span><i id="centerLine"></i><i id="tracker"></i></div>
+<div class="leanbar"><i></i></div>
+<p id="tracking" role="status">Enable your camera to preview steering.</p>
+<div class="row"><button id="camera" class="primary">Enable camera</button><button id="center" disabled>Center here</button></div>
+<section id="installPanel"><button id="install">Install SwaySpoke</button><p id="installTip">Use your browser’s Install app or Add to Home Screen option for a full-screen ride.</p></section><div id="tuning"></div>
+<label class="switch"><input type="checkbox" id="reverse"> Reverse steering</label>
+<p>Increase Smoothing to suppress jitter. Reduce it for quicker steering. Use full height for automatic tracking, or narrow the tracking area around your head. Keep the background still.</p>
+</dialog>
+<script src="app.js?v=6"></script><script src="camera.js?v=9"></script><script src="three.min.js"></script><script src="race.js?v=9"></script><script src="scenery.js?v=9"></script><script src="ride.js?v=9"></script><script src="pwa.js"></script></html>
