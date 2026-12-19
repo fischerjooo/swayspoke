@@ -54,7 +54,10 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 <div class="hud"><span id="remaining">15:00</span><span class="rank"><b id="rank">10</b> / <span id="fieldSize">10</span></span><span><b id="kph">0</b> km/h</span><span id="drive">Bike watts</span><span id="km">0 m</span></div>
 <div class="course"><i id="progress"></i></div>
 <div id="raceInfo"><span id="goal"></span><span id="bonus"></span></div>
-<span id="grade" hidden></span><div id="pack" role="img" aria-label="Rider gaps by jersey. Ahead above, behind below. You are outlined in white."></div>
+<div id="grade" hidden>
+<strong id="slopeLabel"></strong>
+<svg viewBox="0 0 120 26" aria-hidden="true"><path id="profileLine"/><circle id="profilePoint" r="3.5"/></svg>
+<span id="nextSlope"></span><span id="hillStatus"></span></div><div id="pack" role="img" aria-label="Rider gaps by jersey. Ahead above, behind below. You are outlined in white."></div>
 <div id="result" hidden><h2 id="placing"></h2><p id="summary"></p><button class="primary" id="again">Race again</button></div>
 <div class="leanbar"><i></i></div><div id="gameNote" role="status">Enable camera to steer</div>
 </div>
@@ -83,7 +86,7 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 <label class="hillConfig">Riders including you<select id="riderCount"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option><option>31</option><option>32</option><option>33</option><option>34</option><option>35</option><option>36</option><option>37</option><option>38</option><option>39</option><option>40</option><option>41</option><option>42</option><option>43</option><option>44</option><option>45</option><option>46</option><option>47</option><option>48</option><option>49</option><option>50</option></select></label>
 <p id="fieldHint" hidden>Reset the race to change the number of riders.</p>
 <label class="hillConfig">Hill effort limit<select id="hillLimit"><option value="0">Off</option><option value="1">±1 level</option><option value="2">±2 levels</option><option value="3" selected>±3 levels</option></select></label>
-<p>On ▲ routes, effort follows the slope relative to your starting level. Changing effort manually overrides hills until the race is reset.</p>
+<p>On ▲ routes, effort follows the slope relative to your starting level. A manual adjustment sets a new base once confirmed. Automatic changes resume at the next slope band. Choose Off to keep effort fixed.</p>
 <h2>Camera steering</h2><p>Lean gently both ways. Return to your usual riding posture and tap Center here. Neutral steering holds your lane. Video stays on this device. The green Config button means your camera is on. Turn it off here when you finish.</p>
 <div class="preview" id="preview"><video id="webcam" muted playsinline autoplay></video><span id="offLabel">Camera off</span><div id="focusBand"></div><span id="neutralBand"></span><i id="centerLine"></i><i id="tracker"></i></div>
 <div class="leanbar"><i></i></div>

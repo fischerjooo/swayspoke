@@ -244,8 +244,8 @@ function landscape(T,scene,path,sky,water,sun){
  }
  const c=chunks.get(i)
  c.root.position.z=r.d-i*30
- c.root.position.y=elevation(i*30)-elevation(r.d)
- c.root.rotation.x=Math.atan((elevation(i*30+30)-elevation(i*30))/30)
+ c.root.position.y=roadHeight(i*30)-roadHeight(r.d)
+ c.root.rotation.x=Math.atan((roadHeight(i*30+30)-roadHeight(i*30))/30)
  for(const spin of c.spins)spin.rotation.z=.62*now+i
  }
  const factor=previous===-1?1:1-Math.exp(-Math.max(0,now-previous)*.5)

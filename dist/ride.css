@@ -251,3 +251,15 @@ footer button{padding:3px;min-height:32px}
 @media(max-width:620px){#grade{top:48px;font-size:11px}}
 #riderCount{border:1px solid #49525b;border-radius:10px;font-size:15px}
 #pack i:not(:first-child){width:var(--diameter);height:var(--diameter);border-width:.6px}
+
+#grade{background:#09141eeb;color:#fff;top:64px;display:grid;gap:3px;--slope:#c0fa55;font-size:12px;line-height:1.2;pointer-events:none}
+#grade.descending{--slope:#79eaff}
+#slopeLabel{color:var(--slope);font-size:14px}
+#grade svg{width:120px;height:26px;stroke:var(--slope)}
+#profilePoint{fill:white;stroke:#17202a;stroke-width:1}
+#hillStatus{color:#c9d3dc;font-weight:400}
+@media(max-height:550px),(max-width:620px){
+ #grade{top:40px;padding:5px 7px;font-size:11px;gap:1px}
+ #grade svg{width:100px;height:21px}
+ #slopeLabel{font-size:12px}
+}
