@@ -1,6 +1,10 @@
 # SwaySpoke
 
+[Open the console](https://fischerjooo.github.io/swayspoke/) · [Race](https://fischerjooo.github.io/swayspoke/#ride) · [Beta builds](https://fischerjooo.github.io/swayspoke/beta/) · [Screenshots](https://fischerjooo.github.io/swayspoke/screenshots/) · [CI](https://github.com/fischerjooo/swayspoke/actions)
+
 A browser-based indoor cycling console and 3D racing game. Pedal a Sportstech SX600 to control speed and lean left or right to steer using your webcam.
+
+Open in a supported browser and use its install menu for standalone mode. Use the fullscreen button to toggle fullscreen. After the first successful online load the app shell is available offline.
 
 ## Run locally
 
@@ -23,7 +27,7 @@ Camera frames are processed locally. The app stores steering preferences in brow
 
 ## Development
 
-Run `node --test tests/*.test.cjs` with Node.js 20 or later. These simulations do not require a webcam or bike.
+See the [development, testing and release guide](CONTRIBUTING.md). Run `npm test` with Node.js 22. These simulations do not require a webcam or bike.
 
 - `dist/app.js` handles Bluetooth, the console and effort requests.
 - `dist/camera.js` tracks lateral motion.
