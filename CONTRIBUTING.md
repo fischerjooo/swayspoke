@@ -22,7 +22,7 @@ Open http://127.0.0.1:8000 for development. Edit dist directly. Build creates a 
 
 | Command | What it checks |
 | --- | --- |
-| npm run check | Syntax, asset references, unique IDs, manifest scope, offline inventory |
+| npm run check | Syntax, asset references, unique IDs, manifest scope, offline inventory, simulated Pages builds and preview cleanup |
 | npm test | Node tests for packet parsing, signed fields, effort bounds, checksums and simulated GATT writes. Synthetic pixels cover partial visibility, lighting flicker, aspect changes and stale steering. |
 | npm test | Race playtests simulate five minutes at each difficulty with nine rivals. Other tests cover scene transitions, steering, boosts and gate feedback. |
 | npm run build && npm run budget | Under 4 MiB total before screenshots, 64 KiB compressed first-party HTML/CSS/JS and 12 seconds CPU wall time for ten simulated minutes |
