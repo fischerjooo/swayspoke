@@ -195,6 +195,17 @@ function landscape(T,scene,path,sky,water,sun){
  const coast=type===6&&side===1
  const center=x+side*(gap+4)
  if(ridge&&!destination){
+ // Layer foothills and pine crowns down the slopes below the guardrails.
+ if(j===5){
+ const far=center+side*(58+12*rng())
+ item('stone',one([0x415e71,0x597577,0x49676d]),far,-28,z,34,32+18*rng(),32,.1,rng())
+ item('stone',0x467766,center+side*27,-20,z,19,17+7*rng(),25,0,rng())
+ }
+ if(j%2===0){
+ const crown=center+side*(10+3*rng())
+ item('stone',0x548052,crown,-11,z,6,7+rng()*2,7)
+ item('cone',one([0x1f5043,0x326055,0x294938]),crown,-3,z,2.4,6+rng()*6,2.4)
+ }
  // Leave the valley open beneath the ridgeline. Keep the verge solid under the rails.
  box(0x887f73,center+side*1.1,-6.1,z,3.8,12,3.7)
  item('stone',0x7d786b,center+side*3,-11,z,4,8+rng()*2,4)
