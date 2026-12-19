@@ -37,30 +37,31 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 .brand{font-size:clamp(16px,3vw,26px)}
 @media(max-width:520px){header .mark{display:none}.brand{letter-spacing:-.7px}header{gap:5px}}
 </style><link rel="stylesheet" href="ride.css?v=9">
-<nav><header><div class="brand"><i class="mark"></i>SwaySpoke</div><span id="state">Disconnected</span><button id="fullscreen" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path id="corners" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg><span id="screenLabel">Full screen</span></button><button class="primary" id="connect"><i data-icon="bt"></i><span id="action">Connect bike</span></button></header></nav>
+<nav><header><div class="brand"><i class="mark"></i>SwaySpoke</div><div class="tabs"><span id="version">Local build</span><button class="active" id="consoleTab" aria-pressed="true">Console</button><button id="gameTab" aria-pressed="false">Race</button><button id="config"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Config</button></div><span id="state">Disconnected</span><button id="fullscreen" aria-label="Full screen" title="Full screen" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path id="corners" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg><span id="screenLabel">Full screen</span></button><button class="primary" id="connect"><i data-icon="bt"></i><span id="action">Connect bike</span></button></header></nav>
 <main>
-<div class="tabs"><span id="version">Local build</span><button class="active" id="consoleTab" aria-pressed="true">Console</button><button id="gameTab" aria-pressed="false">Race</button><button id="config"><svg viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>Config</button></div>
-<div class="row"><div><h1>Ride console</h1><div class="label"><i data-icon="bike"></i>Sportstech SX600</div></div><div class="badge" id="mode">Ready to pair</div></div>
+
+
 <div hidden id="notice" role="status"></div>
 <section id="game" hidden>
 <div class="racebar"><div><h2 id="landmark">Windmill country</h2><span id="targetText"></span></div>
-<label>Course<select id="course"></select></label>
-<label>Ride time <span class="timeInput"><input type="number" id="minutes" min="1" max="180" required step="1" value="15" inputmode="numeric"> min</span></label>
+<label>Course<select id="course" aria-label="Course"></select></label>
+<label>Ride time<select id="minutes" aria-label="Ride time"><option value="15">15 min</option><option value="20">20 min</option><option value="25">25 min</option><option value="30">30 min</option><option value="40">40 min</option><option value="50">50 min</option><option value="60">60 min</option></select></label>
 <label>Difficulty
-<select id="difficulty" aria-label="Race difficulty"><option value="60">Easy · 60 W</option><option value="100" selected>Normal · 100 W</option><option value="150">Hard · 150 W</option><option value="200">Expert · 200 W</option></select></label></div>
+<select id="difficulty" aria-label="Race difficulty"><option value="50">50 W</option><option value="60">60 W</option><option value="70">70 W</option><option value="80">80 W</option><option value="90">90 W</option><option value="100" selected>100 W</option><option value="110">110 W</option><option value="120">120 W</option><option value="130">130 W</option><option value="140">140 W</option><option value="150">150 W</option><option value="160">160 W</option><option value="170">170 W</option><option value="180">180 W</option><option value="190">190 W</option><option value="200">200 W</option></select></label></div>
 <div id="world">
 <canvas id="scene" aria-label="Timed cycling race"></canvas>
 <canvas id="party" aria-hidden="true"></canvas>
-<div class="hud"><span id="remaining">15:00</span><span class="rank"><b id="rank">10</b> / 10</span><span><b id="kph">0</b> km/h</span><span id="drive">Bike watts</span><span id="km">0 m</span></div>
+<div class="hud"><span id="remaining">15:00</span><span class="rank"><b id="rank">10</b> / <span id="fieldSize">10</span></span><span><b id="kph">0</b> km/h</span><span id="drive">Bike watts</span><span id="km">0 m</span></div>
 <div class="course"><i id="progress"></i></div>
 <div id="raceInfo"><span id="goal"></span><span id="bonus"></span></div>
+<span id="grade" hidden></span><div id="pack" role="img" aria-label="Rider gaps by jersey. Ahead above, behind below. You are outlined in white."></div>
 <div id="result" hidden><h2 id="placing"></h2><p id="summary"></p><button class="primary" id="again">Race again</button></div>
 <div class="leanbar"><i></i></div><div id="gameNote" role="status">Enable camera to steer</div>
 </div>
 <div class="gamebar"><button id="play" class="primary">Enable camera</button><button id="restart">Reset race</button>
 <label class="switch"><input id="manual" type="checkbox"> Demo speed</label>
 <label id="speedBox" hidden><input aria-label="Manual speed" id="pace" type="range" min="0" max="55" value="22"><output id="paceOut">22 km/h</output></label></div>
-<p class="instructions">Lean to pass, then straighten up to hold your line. At each fork, take the left ridge for a faster road or the right route for two extra bottles. Each bottle gives a 12% boost for five seconds. Beat the gate speed for green lights and confetti.</p>
+
 </section>
 <article class="training">
 <section><div class="row"><h2>Bike training</h2><span id="session" role="status"></span></div>
@@ -69,16 +70,21 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 <section class="effort">
 <h2>Effort level</h2>
 <div class="steps"><button id="minus" aria-label="Decrease effort">−</button><strong id="level" aria-live="polite">—</strong><button class="primary" id="plus" aria-label="Increase effort">+</button></div>
+<div class="presets"><button data-effort="12" aria-label="Effort 12">12</button><button data-effort="16" aria-label="Effort 16">16</button><button data-effort="20" aria-label="Effort 20">20</button><button data-effort="24" aria-label="Effort 24">24</button><button data-effort="28" aria-label="Effort 28">28</button><button data-effort="32" aria-label="Effort 32">32</button></div>
 <p id="hint" role="status"></p></section></article>
 <section class="grid">
 <article id="hero"><div><div class="label"><i data-icon="speed"></i><h2>Speed</h2></div><span class="big" id="speed">—</span><span class="unit">km/h</span></div>
 <div class="stats"><div><div class="label"><i data-icon="time"></i>Ride time</div><b id="time">—</b></div><div><div class="label"><i data-icon="distance"></i>Distance</div><b id="distance">—</b><span class="unit">km</span></div><div><div class="label"><i data-icon="fire"></i>Calories</div><b id="calories">—</b><span class="unit">kcal</span></div></div></article>
 </section>
-<footer><button id="help"><i data-icon="help"></i>Connection help</button><span id="history">Last 60 seconds</span><button id="demo">Try demo</button></footer>
+<footer><button id="help"><i data-icon="help"></i>Connection help</button><span class="badge" id="mode">Ready to pair</span><button id="demo">Try demo</button></footer>
 </main>
 <dialog id="guide"><h2>Connect your SX600</h2><p>Open this page directly in Chrome on Android, Windows or Mac. Turn on Bluetooth and wake the bike console. Close other fitness apps connected to the bike.</p><p>Choose Connect bike and select your bike in the Bluetooth picker. Its name may start with ZV-. Start pedaling to see readings.</p><p>This app uses the Bluetooth Fitness Machine Service (FTMS). Older consoles may use another protocol. Missing readings appear as dashes. Start and Stop control the bike workout. They do not select a built-in course or physically brake the flywheel. Use − or + to change effort by one level. A live level comes from the bike. If the bike omits it, the app labels the SX600 starting value of 10 as a default and any unverified request as a target. Compare with your console.</p><p>Check resistance on the console. Disconnecting leaves the bike at its current setting. Use the bike’s physical controls to stop.</p><p id="readout"></p><p id="diagnostics"></p><form method="dialog"><button class="primary">Got it</button></form></dialog>
-<dialog id="settings"><div class="row"><h2>Steering config</h2><button id="done">Done</button></div>
-<p>Lean gently both ways. Return to your usual riding posture and tap Center here. Neutral steering holds your lane. Video stays on this device. The green Config button means your camera is on. Turn it off here when you finish.</p>
+<dialog id="settings"><div class="row"><h2>Configuration</h2><button class="primary" id="done">OK</button></div>
+<label class="hillConfig">Riders including you<select id="riderCount"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option selected>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option><option>31</option><option>32</option><option>33</option><option>34</option><option>35</option><option>36</option><option>37</option><option>38</option><option>39</option><option>40</option><option>41</option><option>42</option><option>43</option><option>44</option><option>45</option><option>46</option><option>47</option><option>48</option><option>49</option><option>50</option></select></label>
+<p id="fieldHint" hidden>Reset the race to change the number of riders.</p>
+<label class="hillConfig">Hill effort limit<select id="hillLimit"><option value="0">Off</option><option value="1">±1 level</option><option value="2">±2 levels</option><option value="3" selected>±3 levels</option></select></label>
+<p>On ▲ routes, effort follows the slope relative to your starting level. Changing effort manually overrides hills until the race is reset.</p>
+<h2>Camera steering</h2><p>Lean gently both ways. Return to your usual riding posture and tap Center here. Neutral steering holds your lane. Video stays on this device. The green Config button means your camera is on. Turn it off here when you finish.</p>
 <div class="preview" id="preview"><video id="webcam" muted playsinline autoplay></video><span id="offLabel">Camera off</span><div id="focusBand"></div><span id="neutralBand"></span><i id="centerLine"></i><i id="tracker"></i></div>
 <div class="leanbar"><i></i></div>
 <p id="tracking" role="status">Enable your camera to preview steering.</p>

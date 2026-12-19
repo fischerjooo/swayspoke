@@ -49,3 +49,38 @@ test('Lean changes lane, neutral holds it, bottle grants a temporary boost',()=>
   for(let i=0;i<160;i++)raceStep(race,1/30,25,0,80)
   assert.equal(race.boost,0)
 })
+const terrain=new Function(source+'\nreturn {courses,newRace,elevation,gradient,hillOffset,gapDots,raceStep,jerseys}')()
+test('Gradient matches the road and stays within three effort levels',()=>{
+  for(const [idx,course] of terrain.courses.entries()){
+    terrain.newRace(100,15,idx)
+    const period=course[2]||400
+    const offsets=new Set()
+    for(let d=0;d<period;d++){
+      const grade=terrain.gradient(d)
+      assert.ok(Math.abs((terrain.elevation(d+.01)-terrain.elevation(d-.01))*5000-grade)<.001)
+      const delta=terrain.hillOffset(grade)
+      assert.ok(Math.abs(delta)<=3)
+      offsets.add(delta)
+    }
+    assert.equal(offsets.size,idx<8?1:idx===8?3:5)
+  }
+})
+test('Fields of 5 through 50 riders stay on the gap scale at extreme distances',()=>{
+  assert.equal(terrain.jerseys.length,50)
+  for(let n=5;n<=50;n++){
+    const r=terrain.newRace(100,15,8,n)
+    for(const delta of [-10000,0,10000]){
+      r.rivals.forEach(a=>a.d=delta)
+      const {points}=terrain.gapDots(r,112)
+      assert.equal(points.length,n)
+      assert.equal(new Set(points.map(p=>[p.x,p.y].join(','))).size,n)
+      for(const {x,y} of points)assert.ok(Math.abs(y)<=50&&Math.abs(x)<=14)
+    }
+  }
+})
+test('50-rider simulation stays finite and ranks the player',()=>{
+  const r=terrain.newRace(120,15,9,50)
+  for(let i=0;i<1800;i++)terrain.raceStep(r,1/30,24,Math.sin(i/90),85)
+  assert.ok(r.rivals.every(a=>Number.isFinite(a.d)&&Number.isFinite(a.x)))
+  assert.equal(r.place,1+r.rivals.filter(a=>a.d>r.d).length)
+})

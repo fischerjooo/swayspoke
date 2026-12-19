@@ -24,11 +24,11 @@ Open http://127.0.0.1:8000 for development. Edit dist directly. Build creates a 
 | --- | --- |
 | npm run check | Syntax, asset references, unique IDs, manifest scope, offline inventory, simulated Pages builds and preview cleanup |
 | npm test | Node tests for packet parsing, signed fields, effort bounds, checksums and simulated GATT writes. Synthetic pixels cover partial visibility, lighting flicker, aspect changes and stale steering. |
-| npm test | Race playtests simulate five minutes at each difficulty with nine rivals. Other tests cover scene transitions, steering, boosts and gate feedback. |
+| npm test | Race playtests simulate five minutes at each difficulty with nine rivals. Other tests cover scene transitions, steering, boosts, gate feedback, 5–50 rider fields, dot placement and grade limits. Mocked FTMS checks validate baseline restoration and manual override. |
 | npm run build && npm run budget | Under 4 MiB total before screenshots, 64 KiB compressed first-party HTML/CSS/JS and 12 seconds CPU wall time for ten simulated minutes |
 | npm run e2e | Chromium opens a local project subpath, checks pairing defaults, demo controls, fullscreen, settings, WebGL course selection, manual speed, horizontal overflow and offline reload. Local load must finish in six seconds. |
 
-Reports include artifacts/browser.json and artifacts/budget.json. Compare on similar runners. Local navigation time and simulation cost cannot establish real network latency, battery use or sustained WebGL frame rate. The screenshots are review aids. CI checks for empty captures but does not judge visual quality.
+Reports include artifacts/browser.json and artifacts/budget.json. Compare on similar runners. Local navigation time and simulation cost cannot establish real network latency, battery use or sustained WebGL frame rate. The 19 screenshot views include five console sizes, Config and camera controls, race setup and six simulated riding scenes. The in-race captures use neutral steering and accelerated simulation only in Playwright. The screenshots are review aids. CI checks for empty captures but does not judge visual quality.
 
 ## Device and playtest checklist
 

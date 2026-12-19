@@ -23,6 +23,8 @@ const steering=(()=>{
  params[key]=+$(key).value
  $(key+'Value').textContent=params[key]+(key==='threshold'?'':'%')
  }
+ params.riderCount=+$('riderCount').value
+ params.hillLimit=+$('hillLimit').value
  params.reverse=$('reverse').checked
  $('neutralBand').style.width=params.dead*2+'%'
  const [a,b]=region()
@@ -40,6 +42,10 @@ const steering=(()=>{
  if(key==='band'||key==='vertical'){prior=null;history.length=0;confirmed=0}
  }
  }
+ $('riderCount').value=Number.isInteger(saved.riderCount)&&saved.riderCount>=5&&saved.riderCount<=50?saved.riderCount:10
+ $('riderCount').onchange=configure
+ $('hillLimit').value=[0,1,2,3].includes(saved.hillLimit)?saved.hillLimit:3
+ $('hillLimit').onchange=configure
  $('reverse').checked=!!saved.reverse
  $('reverse').onchange=configure
  configure()

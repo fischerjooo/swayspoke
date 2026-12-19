@@ -13,9 +13,13 @@ From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --di
 ## Ride
 
 1. Wake your bike and disconnect any other fitness apps. Select **Connect bike** in a browser with Web Bluetooth support.
-2. Select **Start** to begin bike training. The console displays measurements received from the bike. Use the effort buttons to request levels 1–32. Rapid presses are combined into the latest target.
+2. Select **Start** to begin bike training. The console displays measurements received from the bike. Use the effort buttons to request levels 1–32. Rapid presses are combined into the latest target. Presets jump to 12, 16, 20, 24, 28 or 32.
 3. In **Config**, enable the camera and move gently left and right. Return to your usual riding position and press **Center here**. Adjust the tracking area, dead zone and smoothing as needed.
-4. Choose **Race**, a course, a ride duration and a difficulty. Lean to change lanes and straighten up to hold your line. Race against nine computer riders, choose branches at forks and collect water bottles for short boosts. The rider who covers the most distance wins.
+4. Choose **Race**, a course, a ride duration and a difficulty. Lean to change lanes and straighten up to hold your line. Select 5–50 riders including yourself in Config before racing (default 10). Choose a target of 50–200 W in 10 W increments and a ride time of 15, 20, 25, 30, 40, 50 or 60 minutes. The target sets rival pace and gate speed. It does not set bike power. Follow the jersey dots on the right, choose branches at forks and collect water bottles for short boosts. The rider who covers the most distance wins.
+
+On the three ▲ courses, the slope changes resistance automatically during a running workout with live effort data. The default limit is three levels above or below the measured starting effort, always within 1–32. Choose Off or a smaller limit in Config. A manual adjustment overrides automation until race reset. Pausing or ending the race requests the baseline again when automatic control and fresh readings are available. Confirm the level on the bike. The eight original courses and Demo speed do not apply hill changes.
+
+Your dot has a white outline. Riders ahead appear above it, those behind appear below it. The scale compresses distant gaps. Reset a race to change its field size.
 
 Without a bike, use **Try demo** for simulated console readings or **Demo speed** in the race. Steering still requires the camera. The game requires WebGL.
 
