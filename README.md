@@ -17,7 +17,21 @@ From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --di
 3. In **Config**, enable the camera and move gently left and right. Return to your usual riding position and press **Center here**. Adjust the tracking area, dead zone and smoothing as needed.
 4. Choose **Race**, a course, a ride duration and a difficulty. Lean to change lanes and straighten up to hold your line. Select 5–50 riders including yourself in Config before racing (default 10). Choose a target of 50–200 W in 10 W increments and a ride time of 15, 20, 25, 30, 40, 50 or 60 minutes. The target sets rival pace and gate speed. It does not set bike power. Follow the jersey dots on the right, choose branches at forks and collect water bottles for short boosts. The rider who covers the most distance wins.
 
-On the three ▲ courses, the slope changes resistance automatically during a running workout with live effort data. The default limit is three levels above or below the measured starting effort, always within 1–32. Choose Off or a smaller limit in Config. A confirmed manual change sets the base for subsequent slope bands. The hill panel shows the slope, distance to the next crest or valley, and bike reading versus target. The first crests are at 205 m on Rolling hills, 320 m on Alpine climbs and 152.5 m on Castle hills. Each descent is as long as the preceding climb. All riders start ahead of you. Pausing or ending the race requests the baseline again when automatic control and fresh readings are available. Confirm the level on the bike. The eight original courses and Demo speed do not apply hill changes.
+On the seven ▲ courses, the slope changes resistance automatically during a running workout with live effort data. The default limit is three levels above or below the measured starting effort, always within 1–32. Choose Off or a smaller limit in Config. A confirmed manual change sets the base for subsequent slope bands. The hill panel shows the slope, distance to the next crest or valley, and bike reading versus target. The moving profile shows about 960 metres ahead. New races vary the lengths, grades and rests along the route. All riders start ahead of you. Pausing or ending the race requests the baseline again when automatic control and fresh readings are available. Confirm the level on the bike. The eight original courses and Demo speed do not apply hill changes.
+
+### Explore the routes
+
+| Course | Opening terrain |
+| --- | --- |
+| Rolling hills | Short field climbs and dips through villages |
+| Alpine climbs | Forest approach, rock pass, high shelf and tunnel descent |
+| Castle hills | Climb through town to the ramparts and drop into a courtyard |
+| Vineyard steps | Three rising terraces with recovery sections |
+| Skyline ridge | Elevated traverse with open valley views and gondolas |
+| Harbour bluffs | Flat waterfront, headlands and a return to the sea |
+| Twin summits | Two climbs separated by a mountain saddle |
+
+At forks, read the overhead signs. One branch gives a 2–4% speed bonus and the other has one to three bottles. Sides can switch. Pass a new landmark to add it to the race summary. Both branches share the terrain grade. The routes are fictional.
 
 Your dot has a white outline. Riders ahead appear above it, those behind appear below it. The scale compresses distant gaps. Reset a race to change its field size.
 
