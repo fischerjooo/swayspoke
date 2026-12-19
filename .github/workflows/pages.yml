@@ -1,11 +1,8 @@
 name: Publish Pages
 on:
   workflow_run:
-    workflows: [Validate]
+    workflows: [Validate, Preview closed]
     types: [completed]
-  pull_request_target:
-    types: [closed]
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
