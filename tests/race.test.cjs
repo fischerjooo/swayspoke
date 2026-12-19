@@ -49,7 +49,7 @@ test('Lean changes lane, neutral holds it, bottle grants a temporary boost',()=>
   for(let i=0;i<160;i++)raceStep(race,1/30,25,0,80)
   assert.equal(race.boost,0)
 })
-const terrain=new Function(source+'\nreturn {courses,newRace,elevation,gradient,hillOffset,gapDots,raceStep,jerseys}')()
+const terrain=new Function(source+'\nreturn {courses,newRace,elevation,gradient,hillOffset,gapDots,raceStep,jerseys,hillProgress,roadHeight}')()
 test('Gradient matches the road and stays within three effort levels',()=>{
   for(const [idx,course] of terrain.courses.entries()){
     terrain.newRace(100,15,idx)
@@ -83,4 +83,26 @@ test('50-rider simulation stays finite and ranks the player',()=>{
   for(let i=0;i<1800;i++)terrain.raceStep(r,1/30,24,Math.sin(i/90),85)
   assert.ok(r.rivals.every(a=>Number.isFinite(a.d)&&Number.isFinite(a.x)))
   assert.equal(r.place,1+r.rivals.filter(a=>a.d>r.d).length)
+})
+
+test('Start behind every rival in every supported field',()=>{
+  for(let n=5;n<=50;n++){
+    const r=terrain.newRace(100,15,9,n)
+    assert.equal(r.place,n)
+    assert.ok(r.rivals.every(a=>a.d>r.d))
+    assert.ok(terrain.gapDots(r,160).points.slice(1).every(p=>p.y<0))
+  }
+})
+test('Each hill starts climbing, reaches its crest and returns to a valley',()=>{
+  for(const [level,crest] of [[8,205],[9,320],[10,152.5]]){
+    const r=terrain.newRace(100,15,level)
+    assert.equal(terrain.hillProgress(r).remaining,Math.ceil(crest))
+    assert.ok(terrain.hillProgress(r).climbing)
+    r.d=crest
+    assert.ok(!terrain.hillProgress(r).climbing)
+    assert.ok(terrain.roadHeight(r.d)>terrain.elevation(r.d))
+    r.d=crest*2
+    assert.ok(terrain.hillProgress(r).climbing)
+    assert.equal(terrain.roadHeight(r.d),0)
+  }
 })

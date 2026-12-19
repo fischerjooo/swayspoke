@@ -60,9 +60,9 @@ function newRace(watts,minutes=15,level=0,total=10){
  const paces=[1.049,.975,1.021,.963,.944,.986,.928,.957,.939]
  const rivals=Array.from({length:total-1},(_,i)=>({
   pace:paces[i]??.84+.13*noise(i*23),
-  id:i,vx:0,d:i<9?2.6+Math.floor(i/3)*2.65:-2.65*(1+Math.floor((i-9)/3)),x:(i%3-1)*1.75,v:0,turn:0,phase:i,finish:null
+  id:i,vx:0,d:2.6+Math.floor(i/3)*2.65,x:(i%3-1)*1.75,v:0,turn:0,phase:i,finish:null
  }))
- return {duration:minutes*60,level,seed:level*151+Math.floor(Math.random()*50000),areas:[{end:0,type:-1}],watts,target,rivals,seconds:0,d:0,x:0,speed:0,turn:0,phase:0,place:Math.min(10,total),gate:0,greens:0,boost:0,bottles:0,finish:false,banner:'',until:0,taken:new Set(),burst:0,burstId:0}
+ return {duration:minutes*60,level,seed:level*151+Math.floor(Math.random()*50000),areas:[{end:0,type:-1}],watts,target,rivals,seconds:0,d:0,x:0,speed:0,turn:0,phase:0,place:total,gate:0,greens:0,boost:0,bottles:0,finish:false,banner:'',until:0,taken:new Set(),burst:0,burstId:0}
 }
 function moveAcross(x,next,before,d){
  if(gapAt(d)>0){
@@ -155,6 +155,10 @@ function gradient(d){
  const [, ,period,max]=courses[routeLevel]
  return period?100*max*Math.sin(2*Math.PI*d/period):0
 }
+// Exaggerate vertical relief only in the renderer. Never scale the trainer input.
+const relief=1.85
+function roadHeight(d){return relief*elevation(d)}
+function roadPitch(d){return Math.atan(relief*gradient(d)/100)}
 function hillOffset(grade){
  return Math.sign(grade)*(Math.abs(grade)>=5.5?3:Math.abs(grade)>=2?2:0)
 }
@@ -180,4 +184,12 @@ function gapDots(r,height){
  })
  }
  return {points,size:clamp(pitch-.6,3,10)}
+}
+
+function hillProgress(r){
+ const period=courses[r.level][2]
+ if(!period)return null
+ const fraction=(r.d%period)/period
+ const climbing=fraction<.5
+ return {fraction,climbing,remaining:Math.ceil(((climbing ? .5 : 1)-fraction)*period-1e-8)}
 }

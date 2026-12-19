@@ -150,7 +150,7 @@ function createRide(){
  const colors=jerseys.map(c=>new T.Color(c))
  let width=0,height=0
  function render(r){
- const distance=r.d,baseY=elevation(distance),hill=d=>elevation(d)-baseY
+ const distance=r.d,baseY=roadHeight(distance),hill=d=>roadHeight(d)-baseY
  water.position.y=-1.2-baseY
  roadSeed=r.level*17+(r.seed%67)
  const area=scenery(r)
@@ -167,7 +167,8 @@ function createRide(){
  pos.setXYZ(2*i,x+a+(side||-1)*gap,ya+y,-t);pos.setXYZ(2*i+1,x+b+(side||1)*gap,yb+y,-t)
  }
  pos.needsUpdate=true
- if(!geo.attributes.normal)geo.computeVertexNormals()
+ // Slopes and the grassy median change as the road advances.
+ geo.computeVertexNormals()
  }
  const local=section(Math.max(0,distance-9)),following=section(local.base+570)
  const gates=local.gates.concat(following.gates)
@@ -197,9 +198,9 @@ function createRide(){
  const lateral=offset(d,side)
  const x=path(d)+lateral
  const angle=Math.atan((path(d+.5)+offset(d+.5,side))-(path(d-.5)+offset(d-.5,side)))
- rider.position.set(x,hill(d)+.03,distance-d);rider.rotation.x=Math.atan(gradient(d)/100);rider.rotation.y=-angle-turn*.18;rider.rotation.z=-turn*.19
+ rider.position.set(x,hill(d)+.03,distance-d);rider.rotation.x=roadPitch(d);rider.rotation.y=-angle-turn*.18;rider.rotation.z=-turn*.19
  shadow.position.set(x-.11,hill(d)+.024,distance-d)
- shadow.rotation.x=-pi/2+Math.atan(gradient(d)/100);shadow.rotation.z=-angle
+ shadow.rotation.x=-pi/2+roadPitch(d);shadow.rotation.z=-angle
  for(const wheel of wheels)wheel.rotation.z=-d/.35
  for(const l of legs){
  const p=phase+(l.side===1?0:pi),ankle=vec(.115*l.side,.39+.16*cos(p),.085-.16*sin(p))
@@ -229,8 +230,8 @@ function createRide(){
  }
  const lateral=offset(distance,r.x)
  const lead=offset(distance+5,r.x)
- camera.position.set(path(distance-5)+lateral*.57+Math.sign(lateral)*gapAt(distance)*.43,2.52+hill(distance-5),w<h?5.8:5.1)
- camera.lookAt(path(distance+5)+lead*.56+Math.sign(lead)*gapAt(distance+5)*.44,1.04+hill(distance+5),-5)
+ camera.position.set(path(distance-5)+lateral*.57+Math.sign(lateral)*gapAt(distance)*.43,2.52+.22*hill(distance-5),w<h?5.8:5.1)
+ camera.lookAt(path(distance+5)+lead*.56+Math.sign(lead)*gapAt(distance+5)*.44,1.04+.22*hill(distance+5),-5)
  renderer.render(scene,camera)
  }
  return {render}
@@ -254,6 +255,19 @@ function createRide(){
  points.forEach(({x,y},i)=>{
  dots[i].style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))'
  })
+ }
+ const profileY=f=>13+9*Math.cos(f*2*Math.PI)
+ $('profileLine').setAttribute('d',Array.from({length:113},(_,i)=>(i?'L':'M')+(4+i)+' '+profileY(i/112)).join(' '))
+ function showHill(grade){
+ const progress=hillProgress(r)
+ if(!progress)return
+ const {fraction,climbing,remaining}=progress
+ $('grade').classList.toggle('descending',!climbing)
+ $('slopeLabel').textContent=(climbing?'▲ Climb  ':'▼ Descent  ')+(grade>.05?'+':'')+(Math.abs(grade)<.05?0:grade).toFixed(1)+'%'
+ $('nextSlope').textContent=(climbing?'Crest in ':'Valley in ')+remaining+' m'
+ $('profilePoint').setAttribute('cx',4+112*fraction)
+ $('profilePoint').setAttribute('cy',profileY(fraction))
+ $('hillStatus').textContent=hillStatus(manual.checked)
  }
  function clock(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
  let r=newRace(+difficulty.value),ride,onRide=false,running=false,last=0,frame=0,lastBurst=0,particles=[]
@@ -312,7 +326,7 @@ function createRide(){
  }
  function reset(){
  hillEffort(null)
- if(bike)bike.hillOverride=false
+ if(bike){bike.hillOverride=false;bike.hillHold=null}
  running=false
  if(!duration.checkValidity()){
  duration.value=clamp(Math.round(Number(duration.value)||15),1,180)
@@ -363,7 +377,7 @@ function createRide(){
  $('play').textContent=running?'Pause race':!steering.active?'Enable camera':r.seconds?'Resume race':'Start race'
  const grade=gradient(r.d)
  hillEffort(active&&!r.finish&&!manual.checked&&courses[r.level][2]?hillOffset(grade):null)
- $('grade').textContent=(grade>0?'+':'')+grade.toFixed(1)+'%'+(bike&&!manual.checked?(bike.hill?' · Auto':' · Manual'):'')
+ showHill(grade)
  mapPack(now)
  ride.render(r);confetti(dt)
  $('drive').textContent=manual.checked?'Demo':live?Math.round(power)+' W':'— W'

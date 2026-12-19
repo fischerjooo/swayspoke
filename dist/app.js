@@ -251,7 +251,7 @@ async function runCommand(key,bytes,success,check=()=>true){
 for(const [key,bytes,state] of [['start',[7],'Running'],['pause',[8,2],'Paused'],['stop',[8,1],'Stopped']]){
  $(key).onclick=()=>{
  if($(key).disabled)return
- if(bike){cancelEffort(bike);if(key!=='start'&&bike.hill){bike.hill=null;bike.hillOverride=true}}
+ if(bike){cancelEffort(bike);bike.hill=null;bike.hillHold=null}
  const update=b=>{b.session=state;if(key==='stop')clearEffort(b)}
  if(demo){update(simulation);render();return}
  return runCommand(key,bytes,update)
@@ -331,7 +331,13 @@ function adjust(dir,automatic=false){
  const b=bike,n=(b?.desired??currentLevel())+dir
  if(!inRange(n))return
  if(demo){data.level=level=n;render();return}
- if(!automatic&&b.hill){b.hill=null;b.hillOverride=true}
+ if(!automatic){
+ // Keep the rider's choice through the current band. Only a confirmed level
+ // becomes the new reference for the next climb or descent.
+ if(b.hill)b.hillHold=b.hill.band
+ b.hill=null
+ b.hillOverride=false
+ }
  b.queued=b.desired=n
  b.warning=null
  clearTimeout(b.timer)
@@ -368,7 +374,7 @@ async function flushEffort(b){
  finally{
  b.busy=b.effortBusy=false
  if(valid()){
- if(!sent)cancelEffort(b)
+ if(!sent){if(b.hill){b.hill=null;b.hillOverride=true}cancelEffort(b)}
  else if(b.queued!=null){
  clearTimeout(b.timer)
  b.timer=setTimeout(()=>flushEffort(b),100)
@@ -412,6 +418,7 @@ function hillEffort(offset){
  if(!b||demo||b.hillOverride||b.session!=='Running')return
  const limit=Number($('hillLimit').value)
  const active=offset!==null&&Number.isInteger(limit)&&limit>0&&limit<=3
+ if(!active)b.hillHold=null
  if(!active&&!b.hill)return
  if(b.warning||b.lock||b.error&&!b.fit){
  b.hill=null;b.hillOverride=true
@@ -420,13 +427,17 @@ function hillEffort(offset){
  const measured=fresh('level')&&inRange(data.level)
  if(!b.hill){
  if(!measured||b.busy||b.desired!=null||b.waiting||b.queued)return
- b.hill={base:data.level,target:data.level}
+ b.hill={base:data.level,target:data.level,band:offset}
  }
  const h=b.hill
  if(measured&&!b.busy&&!b.waiting&&b.desired==null&&data.level!==h.target){
- b.hill=null;b.hillOverride=true
- return
+ // A confirmed change from the physical console also sets a new baseline.
+ h.base=h.target=data.level
+ b.hillHold=offset
  }
+ h.band=offset
+ if(active&&b.hillHold===offset)return
+ b.hillHold=null
  const delta=active?Math.max(-limit,Math.min(limit,offset)):0
  const next=Math.max(1,Math.min(32,h.base+delta))
  if(next!==h.target&&measured){
@@ -437,4 +448,19 @@ function hillEffort(offset){
  }
  }
  if(!active)b.hill=null
+}
+
+function hillStatus(manual){
+ const b=bike
+ if(manual||demo)return 'Demo · no control'
+ if(!+$('hillLimit').value)return 'Auto off · Config'
+ if(!b)return 'Connect bike'
+ if(b.session!=='Running')return 'Start bike training'
+ if(b.hillOverride||b.warning||b.lock)return 'Check bike · reset'
+ if(!b.fit&&(!b.cp||b.error))return 'Read only'
+ const measured=fresh('level')&&inRange(data.level)
+ if(!measured)return 'No live effort'
+ const target=b.desired??b.waiting??b.hill?.target
+ if(target==null)return 'Bike '+data.level
+ return 'Bike '+data.level+' · '+(b.hill?'Auto ':'Set ')+target
 }

@@ -143,6 +143,10 @@ async function run(){
       await page.waitForFunction(()=>document.querySelector('#scene').width===document.querySelector('#world').clientWidth)
       assert.equal(await page.locator('#pack i:visible').count(),total)
       assert.equal(await page.locator('#fieldSize').innerText(),String(total))
+      if(name==='ascent'||name==='descent'){
+        assert.match(await page.locator('#slopeLabel').innerText(),name==='ascent'?/Climb/:/Descent/)
+        assert.match(await page.locator('#nextSlope').innerText(),name==='ascent'?/Crest/:/Valley/)
+      }
       await capture(name,title)
     }
     await page.evaluate(()=>document.querySelector('#consoleTab').click())
