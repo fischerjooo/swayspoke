@@ -39,8 +39,21 @@ def download(run_id, folder):
         raise ValueError("No entry point")
     return True
 
-runs = get("actions/workflows/ci.yml/runs?branch=main&status=success&per_page=30")["workflow_runs"]
-stable = next(r for r in runs if r["event"] in ("push", "workflow_dispatch") and r["head_repository"]["full_name"] == repo)
+event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text())
+trigger = event.get("workflow_run")
+def successes(filters):
+    runs = get(f"actions/workflows/ci.yml/runs?{filters}&per_page=100")["workflow_runs"]
+    # The run list can lag behind workflow_run delivery.
+    if trigger:
+        runs = [trigger] + [r for r in runs if r["id"] != trigger["id"]]
+    return sorted((r for r in runs if r["conclusion"] == "success" and
+                   (r.get("head_repository") or {}).get("full_name") == repo),
+                  key=lambda r: r["run_number"], reverse=True)
+
+stable = next((r for r in successes("branch=main") if r["head_branch"] == "main" and
+               r["event"] in ("push", "workflow_dispatch")), None)
+if not stable:
+    raise SystemExit("Waiting for the first successful main build")
 if not download(stable["id"], site):
     raise SystemExit("Re-run Validate on main to refresh the stable artifact")
 links = []
@@ -49,9 +62,10 @@ for pr in get("pulls?state=open&base=main&per_page=100"):
     if (head.get("repo") or {}).get("full_name") != repo:
         continue
     number = int(pr["number"])
-    runs = get(f'actions/workflows/ci.yml/runs?event=pull_request&status=success&head_sha={head["sha"]}')["workflow_runs"]
-    match = next((r for r in runs if r["head_repository"]["full_name"] == repo and
-                  r["head_branch"] == head["ref"] and any(p["number"] == number for p in r["pull_requests"])), None)
+    runs = successes(f'event=pull_request&head_sha={head["sha"]}')
+    match = next((r for r in runs if r["event"] == "pull_request" and
+                  r["head_sha"] == head["sha"] and r["head_branch"] == head["ref"] and
+                  any(p["number"] == number for p in r["pull_requests"])), None)
     if match and download(match["id"], site / "beta" / f"pr-{number}"):
         links.append(f'<li><a href="pr-{number}/">PR #{number}</a></li>')
 (site / "beta").mkdir(exist_ok=True)
