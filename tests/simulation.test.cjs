@@ -9,3 +9,5 @@ test('FTMS and FitPlus acknowledge only the latest queued effort and stop cancel
   ()=>exercise('tests/fixtures/bike.js','dist/app.js','tests/fixtures/commands.js'))
 test('Camera aspect, partial head, flicker, steering and stale input',
   ()=>exercise('tests/fixtures/video.js','dist/camera.js','tests/fixtures/motion.js'))
+test('Mock FTMS hills use a fixed baseline, respect caps and yield to manual controls',
+  ()=>exercise('tests/fixtures/bike.js','dist/app.js','tests/fixtures/hills.js'))

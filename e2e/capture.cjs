@@ -42,12 +42,16 @@ async function run(){
     assert(metrics.loadMs>0 && metrics.loadMs<6000,'Local load exceeded 6 seconds')
     for(const [width,height] of [[320,568],[844,390],[768,1024],[1024,768],[1440,1100]]){
       await page.setViewportSize({width,height})
-      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Overflow at '+width)
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1),'Overflow at '+width)
     }
     await page.click('#demo')
     await page.click('#plus')
     assert.equal(await page.locator('#level').textContent(),'13')
     await page.click('#minus')
+    for(const n of [16,20,24,28,32,12]){
+      await page.click('[data-effort="'+n+'"]')
+      assert.equal(await page.locator('#level').innerText(),String(n))
+    }
     await page.click('#pause')
     assert.equal(await page.locator('#start').textContent(),'Resume')
     await page.click('#start')
@@ -55,32 +59,94 @@ async function run(){
     await page.waitForFunction(()=>document.fullscreenElement!==null)
     await page.click('#fullscreen')
     await page.waitForFunction(()=>document.fullscreenElement===null)
-    const capture=async name=>{
-      const image=await page.screenshot({path:path.join(shots,name+'.png'),fullPage:true})
+    const views=[]
+    const capture=async (name,title)=>{
+      const {width,height}=page.viewportSize()
+      const overflow=await page.evaluate(()=>[...document.querySelectorAll('html,header,.grid article,.racebar,.gamebar,.training,footer')]
+        .filter(el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1).map(el=>el.id||el.className||el.tagName))
+      assert.deepEqual(overflow,[],name+' has overflow '+overflow)
+      const image=await page.screenshot({path:path.join(shots,name+'.png')})
       assert(image.length>12000,'Empty screenshot '+name)
+      views.push({name,title,width,height})
+      console.log('Captured',name,width,height)
     }
-    await capture('console')
-    await page.click('#config')
-    await page.locator('#settings').waitFor({state:'visible'})
-    await page.locator('#smoothing').press('ArrowRight')
-    await page.click('#done')
+    const devices=[
+      ['desktop',1440,1100],['phone portrait',412,915],['phone landscape',915,412],
+      ['tablet portrait',800,1280],['tablet landscape',1280,800]
+    ]
+    for(const [device,width,height] of devices){
+      const key=device.replace(' ','-')
+      await page.setViewportSize({width,height})
+      await capture(key==='desktop'?'console':key==='phone-portrait'?'mobile':'console-'+key,'Console · '+device)
+      await page.click('#config')
+      await page.locator('#settings').waitFor({state:'visible'})
+      await page.locator('#settings').evaluate(el=>el.scrollTop=0)
+      assert.equal(await page.inputValue('#hillLimit'),'3')
+      assert.equal(await page.inputValue('#riderCount'),'10')
+      await capture('settings-'+key,'Config · '+device)
+      await page.locator('#settings').evaluate(el=>el.scrollTop=el.scrollHeight)
+      assert(await page.locator('#done').evaluate(el=>{
+        const {x,y,width,height}=el.getBoundingClientRect()
+        return document.elementFromPoint(x+width/2,y+height/2)===el
+      }),'Sticky OK button')
+      if(key.startsWith('phone'))await capture('tuning-'+key,'Camera controls · '+device)
+      await page.locator('#smoothing').press('ArrowRight')
+      await page.click('#done')
+    }
+    await page.setViewportSize({width:1440,height:1100})
     await page.click('#gameTab')
-    await page.selectOption('#course','0')
     await page.waitForFunction(()=>document.querySelector('#scene').width>500)
     assert.equal(await page.locator('#play').isDisabled(),false)
-    assert.equal(await page.locator('#course option').count(),8)
+    assert.equal(await page.locator('#course option').count(),11)
+    assert.equal(await page.locator('#difficulty option').count(),16)
+    assert.equal(await page.locator('#minutes option').count(),7)
     await page.check('#manual')
     await page.locator('#pace').press('ArrowRight')
     assert.equal(await page.locator('#paceOut').textContent(),'23 km/h')
-    await capture('race')
-    await page.click('#consoleTab')
-    await page.setViewportSize({width:390,height:844})
-    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Mobile overflow')
-    await capture('mobile')
-    fs.writeFileSync(path.join(shots,'index.html'),`<!doctype html><meta name="viewport" content="width=device-width"><title>SwaySpoke screenshots</title>
-    <style>body{background:#101820;color:white;font:18px system-ui;margin:4%}a{color:aquamarine}img{max-width:100%;border-radius:16px}</style>
-    <a href="../">Open SwaySpoke</a><h1>Browser screenshots</h1>`+
-    ['console','race','mobile'].map(n=>`<h2>${n}</h2><a href="${n}.png"><img alt="${n}" src="${n}.png"></a>`).join(''))
+    await capture('race','Race start · desktop')
+    // Synthetic neutral steering and accelerated simulation live only in this test page.
+    await page.evaluate(()=>{
+      Object.defineProperties(steering,{active:{get:()=>true},tracked:{get:()=>true},value:{get:()=>0}})
+      const simulate=raceStep
+      raceStep=(r,...args)=>{
+        if(window.advance){
+          const stop=window.advance==='fork'?section(0).split-21:window.advance
+          window.advance=0
+          for(let i=0;i<6000&&r.d<stop;i++)simulate(r,1/30,23,0,85)
+        }
+        simulate(r,...args)
+      }
+    })
+    const scenes=[
+      ['ascent',915,412,9,10,115,'Alpine ascent · phone landscape'],
+      ['descent',412,915,8,5,300,'Meadow descent · phone portrait'],
+      ['fork',1280,800,10,25,'fork','Castle fork · tablet landscape'],
+      ['tunnel',800,1280,3,10,45,'Tunnel · tablet portrait'],
+      ['peloton',844,390,5,50,53,'50 riders · phone landscape'],
+      ['coast',1366,768,6,16,80,'Coast · laptop']
+    ]
+    for(const [name,width,height,course,total,advance,title] of scenes){
+      await page.setViewportSize({width,height})
+      await page.evaluate(({course,total,advance})=>{
+        document.querySelector('#restart').click()
+        const change=(id,value)=>{
+          const el=document.getElementById(id)
+          el.value=value
+          el.dispatchEvent(new Event('change'))
+        }
+        change('riderCount',total)
+        change('course',course)
+        window.advance=advance
+        document.querySelector('#play').click()
+      },{course,total,advance})
+      await page.waitForFunction(()=>window.advance===0&&document.querySelector('#course').disabled)
+      await page.waitForFunction(()=>document.querySelector('#scene').width===document.querySelector('#world').clientWidth)
+      assert.equal(await page.locator('#pack i:visible').count(),total)
+      assert.equal(await page.locator('#fieldSize').innerText(),String(total))
+      await capture(name,title)
+    }
+    await page.evaluate(()=>document.querySelector('#consoleTab').click())
+    require('./gallery.cjs')(shots,views)
     await page.context().setOffline(true)
     await page.reload({waitUntil:'domcontentloaded'})
     assert.equal(await page.locator('#mode').textContent(),'Ready to pair')

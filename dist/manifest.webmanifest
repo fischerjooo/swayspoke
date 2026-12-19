@@ -1,7 +1,7 @@
 {
   "name": "SwaySpoke Indoor Cycling",
   "short_name": "SwaySpoke",
-  "description": "Control your indoor bike and race through eight courses using camera steering.",
+  "description": "Control your indoor bike and race through eleven courses using camera steering.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

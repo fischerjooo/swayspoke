@@ -10,7 +10,10 @@ const courses=[
  ['Village tour',[4,0,1,5,7,2,3,6]],
  ['Carnival road',[5,4,6,0,3,2,7,1]],
  ['Coastal escape',[6,5,0,1,4,3,7,2]],
- ['Royal highlands',[7,2,1,0,5,6,3,4]]
+ ['Royal highlands',[7,2,1,0,5,6,3,4]],
+ ['Rolling hills',[0,4,1,2,7,5,3,6],410,.047],
+ ['Alpine climbs',[2,1,7,3,4,6,5,0],640,.073],
+ ['Castle hills',[7,4,2,0,3,5,6,1],305,.065]
 ]
 function noise(i){
  const n=Math.sin(i*37.213+45.71)*43671.731
@@ -50,13 +53,16 @@ function areaOf(r){
 }
 function offset(d,x){return x+Math.sign(x)*gapAt(d)}
 function gateColor(rate){return rate>=.9999?'#40ee8d':rate>=.85?'#ff9b37':'#ff5157'}
-function newRace(watts,minutes=15,level=0){
+function newRace(watts,minutes=15,level=0,total=10){
+ total=Number.isInteger(total)?clamp(total,5,50):10
  routeLevel=level;sections.clear()
  const target=speedFor(watts)
- const rivals=[1.049,.975,1.021,.963,.944,.986,.928,.957,.939].map((pace,i)=>({
-  id:i,pace,vx:0,d:2.6+Math.floor(i/3)*2.65,x:(i%3-1)*1.75,v:0,turn:0,phase:i,finish:null
+ const paces=[1.049,.975,1.021,.963,.944,.986,.928,.957,.939]
+ const rivals=Array.from({length:total-1},(_,i)=>({
+  pace:paces[i]??.84+.13*noise(i*23),
+  id:i,vx:0,d:i<9?2.6+Math.floor(i/3)*2.65:-2.65*(1+Math.floor((i-9)/3)),x:(i%3-1)*1.75,v:0,turn:0,phase:i,finish:null
  }))
- return {duration:minutes*60,level,seed:level*151+Math.floor(Math.random()*50000),areas:[{end:0,type:-1}],watts,target,rivals,seconds:0,d:0,x:0,speed:0,turn:0,phase:0,place:10,gate:0,greens:0,boost:0,bottles:0,finish:false,banner:'',until:0,taken:new Set(),burst:0,burstId:0}
+ return {duration:minutes*60,level,seed:level*151+Math.floor(Math.random()*50000),areas:[{end:0,type:-1}],watts,target,rivals,seconds:0,d:0,x:0,speed:0,turn:0,phase:0,place:Math.min(10,total),gate:0,greens:0,boost:0,bottles:0,finish:false,banner:'',until:0,taken:new Set(),burst:0,burstId:0}
 }
 function moveAcross(x,next,before,d){
  if(gapAt(d)>0){
@@ -112,8 +118,10 @@ function raceStep(r,dt,drive,lean,cadence){
  let push=0,brake=0
  for(const b of pack){
  if(a===b||b.finish===true||typeof b.finish==='number')continue
- const dz=b.d-old,dx=offset(old,a.x)-offset(b.d,b.x)
- if(dz< -2||dz>6||Math.abs(dx)>1.3)continue
+ const dz=b.d-old
+ if(dz< -2||dz>6)continue
+ const dx=offset(old,a.x)-offset(b.d,b.x)
+ if(Math.abs(dx)>1.3)continue
  let side=Math.sign(dx)||(id%2?1:-1)
  if(Math.abs(a.x) >2.05&&side*a.x>0)side=-side
  if(gapAt(old)>0&&Math.abs(a.x)<1.07)side=Math.sign(a.x)
@@ -134,4 +142,42 @@ function raceStep(r,dt,drive,lean,cadence){
  r.finish=r.seconds>=r.duration-1e-7
  if(r.finish)r.seconds=r.duration
  r.place=1+r.rivals.filter(a=>a.d>r.d).length
+}
+
+// Height and gradient use the same distance profile, in metres and percent.
+function elevation(d){
+ const [, ,period,max]=courses[routeLevel]
+ if(!period)return 0
+ const k=2*Math.PI/period
+ return max*(1-Math.cos(k*d))/k
+}
+function gradient(d){
+ const [, ,period,max]=courses[routeLevel]
+ return period?100*max*Math.sin(2*Math.PI*d/period):0
+}
+function hillOffset(grade){
+ return Math.sign(grade)*(Math.abs(grade)>=5.5?3:Math.abs(grade)>=2?2:0)
+}
+const jerseys=['#ff4a25','#3764f0','#ffc921','#b047d9','#00cfb7','#d62d65','#87ce35','#3bb5fa','#ffefcf','#293d53']
+for(let i=10;i<50;i++)jerseys.push('hsl('+Math.round(i*137.508%360)+',78%,'+(i%2?66:43)+'%)')
+function gapDots(r,height){
+ const limit=Math.max(1,height/2-7)
+ const points=[{x:0,y:0}]
+ const cols=r.rivals.length<15?3:5
+ const pitch=Math.min(cols===3?12:7,limit/Math.ceil(r.rivals.length/cols))
+ // Reserve room for riders beyond the current group, even at the ends of the scale.
+ for(const side of [-1,1]){
+ const line=r.rivals.filter(a=>(a.d>=r.d?-1:1)===side)
+ line.sort((a,b)=>Math.abs(a.d-r.d)-Math.abs(b.d-r.d)||a.id-b.id)
+ const last=Array(cols).fill(0)
+ line.forEach((a,i)=>{
+ const column=i%cols
+ const target=limit*Math.asinh(Math.abs(a.d-r.d)/3)/Math.asinh(1500/3)
+ const room=Math.floor((line.length-i-1)/cols)*pitch
+ last[column]=clamp(target,last[column]+pitch,limit-room)
+ const slot=column===0?0:Math.ceil(column/2)*(column%2?1:-1)
+ points[a.id+1]={x:slot*(cols===3?12:7),y:side*last[column]}
+ })
+ }
+ return {points,size:clamp(pitch-.6,3,10)}
 }

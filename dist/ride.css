@@ -80,3 +80,174 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 @media(display-mode:standalone),(display-mode:fullscreen){#installPanel{display:none}}
 #version{order:5;color:var(--muted);font:13px monospace}
 @media(max-width:620px){.tabs{flex-wrap:wrap}#version{flex-basis:100%;text-align:right;padding:0 6px}}
+
+/* The dashboard shares the dynamic viewport between controls and instruments. */
+body{--space:clamp(6px,1.35dvh,18px);height:100dvh;display:flex;flex-direction:column}
+header,main{width:min(96%,1540px)}
+header{height:clamp(48px,8dvh,78px)}
+.tabs,.playing .tabs,body.playing .tabs{margin:0;border:0;padding:0;gap:6px;flex-wrap:nowrap}
+#state{display:none}
+#version{order:0;flex-basis:auto;font-size:11px}
+button,#fullscreen,.tabs button:not(#config){padding:9px 14px;min-height:40px}
+main{flex:1;min-height:0;margin:0 auto;padding-block:var(--space);display:flex;flex-direction:column;gap:var(--space)}
+#notice{margin:0;padding:6px 12px;font-size:13px}
+.training,body.playing .training{margin:0;padding:var(--space) 2%;gap:2%;align-items:center}
+.training section+section{padding:0 0 0 4%;border:0;border-left:1px solid var(--line)}
+.training .label,.steps,.presets{gap:6px;flex-wrap:nowrap;margin-top:6px}
+.steps strong{line-height:1;font-size:clamp(28px,5dvh,48px)}
+.training button{padding:6px 4px;min-height:clamp(33px,5.2dvh,52px)}
+.steps button{line-height:1;padding:2px}
+.presets{display:flex}
+.presets button{border-radius:9px;touch-action:manipulation}
+.presets [aria-pressed=true]{color:var(--lime);border-color:var(--lime);background:#26361f}
+.training p,.training #hint{font-size:13px;margin:5px 0 0}
+.grid{flex:1;min-height:0;grid-template-rows:1.55fr 1fr;gap:var(--space)}
+.grid article{padding:var(--space) 1.6vw;min-height:0}
+#hero{min-height:0;padding:2dvh 2vw}
+.big{font-size:clamp(36px,min(11dvh,10vw),126px);line-height:1.08}
+.stats{padding-top:1dvh}
+.stats b{font-size:clamp(17px,3.3dvh,38px);margin-top:4px}
+.metric{display:flex;flex-direction:column;position:relative}
+.metric b{font-size:clamp(26px,min(6dvh,6vw),72px);line-height:1.05;margin-top:.7dvh}
+.metric .unit{position:absolute;right:1.6vw;top:var(--space);font-size:14px}
+.metric canvas{flex:1;min-height:0;height:0;width:calc(100% + 3.2vw);margin:4px -1.6vw calc(-1 * var(--space))}
+footer{margin:0;gap:3px;flex-wrap:nowrap}
+footer button{padding:3px;min-height:32px}
+#settings{padding:0 16px 16px;overflow:auto;scroll-padding-top:68px}
+#settings>.row:first-child{position:sticky;top:0;z-index:5;background:#181e24;border-bottom:1px solid #39424b;padding:9px 0}
+#settings #done{min-width:80px}
+#game{display:flex;flex-direction:column;min-height:0;flex:1;margin:0;gap:var(--space)}
+#world{height:auto;min-height:0;flex:1}
+.racebar{display:grid;grid-template-columns:1fr minmax(150px,240px) 118px 118px;gap:10px;margin:0}
+.racebar label{min-width:0}
+#course,#minutes,#difficulty{color:white;background-color:#202931;border:1px solid #46515c;border-radius:10px;width:100%;height:40px;min-width:0;font:600 14px Arial;padding-left:9px}
+.gamebar{gap:8px;margin:0}
+.gamebar button{padding:7px 12px}
+#grade{color:var(--lime);font-weight:bold;font-size:14px}
+#pack{position:absolute;right:10px;top:15%;bottom:15%;width:40px;border-radius:20px;background:#08121db8;border:1px solid #ffffff48;pointer-events:none}
+#pack:before,#pack:after{content:'';position:absolute;background:#fff5;inset:50% 0 auto;height:1px}
+#pack:after{inset:6px auto 6px 50%;width:1px;height:auto;z-index:0}
+#pack i{position:absolute;top:50%;left:50%;width:10px;height:10px;border:1px solid #fff9;border-radius:50%;box-shadow:0 1px 3px #000b;z-index:1}
+#pack i:first-child{outline:2px solid white;z-index:2;border:1px solid #15191e}
+.playing .training{display:flex;gap:12px;padding:6px 10px}
+.playing .training section{flex:1}
+.playing .training .row,.playing .training p,.playing .effort h2,.playing .presets{display:none}
+.playing .training .label,.playing .steps{margin:0;max-width:none}
+.playing .steps strong{font-size:26px;min-width:40px}
+@media(max-width:980px){
+ #screenLabel,.brand .mark{display:none}
+ header{gap:5px}
+ .tabs button:not(#config),#config,#connect,#fullscreen{padding:7px 10px;font-size:14px}
+ .racebar{grid-template-columns:1fr 180px 100px 100px}
+ .racebar h2{font-size:17px}
+}
+@media(max-width:760px){
+ #version,.brand,#config svg{display:none}
+ header{justify-content:space-between}
+ #config{margin:0}
+ .metric h2{font-size:13px}
+ .metric svg{display:none}
+}
+@media(max-width:620px){
+ header{height:auto;flex-wrap:wrap;padding:5px 0}
+ .brand{display:flex;font-size:20px}
+ .tabs{order:4;width:100%}
+ .tabs button{flex:1}
+ #version{display:block;font-size:10px;padding:0}
+ #connect,#fullscreen,.tabs button:not(#config),#config{min-height:36px;padding:6px}
+ .training{grid-template-columns:1fr;gap:8px;padding:10px}
+ .training section+section{border:0;border-top:1px solid var(--line);padding:7px 0 0}
+ .training h2{font-size:15px}
+ .training button{min-height:40px}
+ .training #sessionHint{display:none}
+ #hero{padding:1.4dvh 3vw}
+ .big{font-size:min(9dvh,18vw)}
+ .metric .unit{position:static;font-size:12px}
+ .metric b{font-size:min(8vw,4.6dvh)}
+ .metric{border-radius:14px}
+ .stats b{font-size:clamp(15px,4.6vw,23px)}
+ .stats .unit{margin-left:2px}
+ .stats .label{font-size:12px}
+ .stats svg,footer svg{display:none}
+ footer button,.badge{font-size:12px;padding:4px}
+ .racebar{grid-template-columns:minmax(0,1fr) 24% 24%;gap:4px}
+ .racebar>div{display:none}
+ #course,#minutes,#difficulty{padding-left:5px;font-size:13px;padding-right:20px!important;background-position:calc(100% - 12px) center,calc(100% - 7px) center!important}
+ .racebar label{font-size:12px}
+ .gamebar{gap:5px;justify-content:space-between}
+ .gamebar button,.switch{font-size:12px;padding:6px}
+ .switch{padding:0;gap:2px}
+ #speedBox{max-width:none;flex-basis:100%}
+ #grade{position:absolute;left:10px;top:54px;background:#101921df;border-radius:10px;padding:6px;z-index:2}
+ .playing .training{gap:6px;padding:4px}
+ .playing .training section:first-child{flex:1.5}
+ .playing .training section+section{border:0;padding:0}
+ .playing .training button{font-size:12px;padding:4px 2px}
+ .playing .steps button{font-size:22px}
+ .playing .steps strong{min-width:26px;font-size:20px}
+ .hud{width:98%;top:7px;padding:7px 5px}
+ #raceInfo span{font-size:11px;padding:5px}
+ #gameNote{max-width:70%;bottom:58px;font-size:12px;padding:6px}
+}
+@media(max-height:740px) and (max-width:620px){
+ body{--space:5px}
+ .training{padding:6px;gap:4px}
+ .training button{min-height:32px}
+ .training .label,.steps,.presets{margin-top:3px}
+ .grid{grid-template-rows:1.35fr 1fr}
+ .big{font-size:7dvh}
+ .stats{padding-top:3px}
+ #hero{padding:6px 10px}
+ .stats b{margin-top:0}
+}
+@media(min-width:621px) and (max-height:620px){
+ body{--space:5px}
+ header,body.playing header{height:44px}
+ nav button,#connect,#fullscreen,.tabs button:not(#config),#config{min-height:34px;padding:5px 9px}
+ #version,.brand .mark{display:none}
+ body:not(.playing) main{display:grid;grid-template-columns:38% 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+ #notice,footer{grid-column:1/-1}
+ .training{grid-column:1;grid-row:2/4;grid-template-columns:1fr;align-content:space-evenly;gap:3px;padding:6px}
+ .training section+section{border:0;padding:0}
+ .grid{grid-row:2;grid-column:2;grid-template-rows:1.35fr 1fr}
+ footer{grid-column:2;grid-row:3}
+ .training #sessionHint,.training .effort h2{display:none}
+ .training button{min-height:clamp(32px,10dvh,48px)}
+ .training .label,.presets{gap:3px}
+ .training h2,.training button,footer button{font-size:13px}
+ .training .steps button{font-size:23px}
+ #hero{padding:6px 12px}
+ .big{font-size:11dvh}
+ .stats b{font-size:17px}
+ .stats .label,.metric h2,.metric .unit{font-size:12px}
+ .metric svg,.stats svg{display:none}
+ .stats{gap:4px;padding-top:3px}
+ .stats .unit{font-size:11px}
+ .metric b{font-size:7dvh}
+ .playing .training{padding:0;background:none;border:0}
+ .playing .training button,.gamebar button{min-height:34px;padding:3px 8px}
+ .racebar label{font-size:0;gap:0;display:flex}
+ .racebar>div{display:flex;gap:10px;align-items:center}
+ .racebar h2{margin:0;font-size:14px}
+ #targetText{display:none}
+ #course,#minutes,#difficulty{height:34px;font-size:13px}
+ .hud{top:6px;padding:4px 10px;font-size:12px;gap:12px}
+ .hud b,#remaining{font-size:14px}
+ #raceInfo{bottom:6px;left:6px;right:6px}
+ #raceInfo span,#gameNote{padding:4px 7px;font-size:12px}
+ #gameNote{bottom:25px}
+ #world .leanbar{bottom:9px;height:4px;width:120px}
+ #result{padding:6px;top:50%}
+ #placing{font-size:20px}
+ #summary{font-size:12px;margin:4px}
+ #pack{top:12%;bottom:12%}
+ #speedBox{min-width:110px}
+}
+.hillConfig{display:flex;align-items:center;justify-content:space-between;margin-top:16px;font-weight:bold}
+#hillLimit{border:1px solid #49525b;border-radius:10px;font-size:15px}
+#grade{position:absolute;left:8px;top:15%;border-radius:10px;background:#0a1929e8;padding:6px 9px;font-size:13px}
+#pack i{transition:transform 90ms linear}
+@media(max-height:550px){#grade{top:40px;font-size:11px}}
+@media(max-width:620px){#grade{top:48px;font-size:11px}}
+#riderCount{border:1px solid #49525b;border-radius:10px;font-size:15px}
+#pack i:not(:first-child){width:var(--diameter);height:var(--diameter);border-width:.6px}

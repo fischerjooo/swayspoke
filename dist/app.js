@@ -56,6 +56,8 @@ function draw(){
  }
 }
 function fresh(key){return demo||Date.now()-(bike?.seen[key]||0)<6000}
+const presets=document.querySelectorAll('[data-effort]')
+for(const btn of presets)btn.onclick=()=>adjust(+btn.dataset.effort-(bike?.desired??currentLevel()))
 function render(){
  trainingUI()
  for(let id of ['speed','time','distance','calories','power','cadence','heart','level']){
@@ -66,6 +68,10 @@ function render(){
  const ready=!connecting&&inRange(n)&&(demo||!!b&&(!b.busy||b.effortBusy)&&(b.fit||b.cp&&!b.lock&&!b.error))
  $('minus').disabled=!ready||n<=1
  $('plus').disabled=!ready||n>=32
+ for(const btn of presets){
+ btn.disabled=!ready
+ btn.setAttribute('aria-pressed',String(n===+btn.dataset.effort))
+ }
  $('level').textContent=n??'—'
  const live=fresh('level')&&inRange(data.level)
  $('hint').textContent=demo?'Simulated · 1–32':!b?'Connect your bike':b.desired!=null?'Target '+b.desired+(live?' · Bike '+data.level:' · Sending…'):b.waiting?'Waiting for level '+b.waiting:b.warning||(!b.fit&&b.error)||(
@@ -73,10 +79,10 @@ function render(){
  $('readout').textContent=b&&!demo?['Effort channel · '+(b.fit?'FitPlus FFF2':'FTMS 2AD9'),'Indoor bike data · '+(b.packet||'waiting'),'FitPlus · '+(b.vendorPacket||'no readings'),'Effort · '+(b.source||'no measurement')].join('\n'):''
  $('mode').textContent=demo?'Demo mode':b?(Date.now()-b.last<6000?'Live data':'Waiting for data'):'Ready to pair'
  $('mode').classList.toggle('live',!!b&&Date.now()-b.last<6000)
- $('action').textContent=connecting?'Connecting…':b?'Disconnect':'Connect bike'
+ $('action').textContent=connecting?'Connecting…':bike?'Disconnect':'Connect bike'
  $('state').textContent=b?'Connected':'Disconnected'
  $('connect').disabled=connecting
- $('demo').hidden=!!b;$('demo').style.display=b?'none':'flex';$('demo').disabled=connecting
+ $('demo').hidden=!!bike;$('demo').style.display=bike?'none':'flex';$('demo').disabled=connecting
  $('demo').textContent=demo?'Exit demo':'Try demo'
 }
 function tick(){
@@ -245,7 +251,7 @@ async function runCommand(key,bytes,success,check=()=>true){
 for(const [key,bytes,state] of [['start',[7],'Running'],['pause',[8,2],'Paused'],['stop',[8,1],'Stopped']]){
  $(key).onclick=()=>{
  if($(key).disabled)return
- if(bike)cancelEffort(bike)
+ if(bike){cancelEffort(bike);if(key!=='start'&&bike.hill){bike.hill=null;bike.hillOverride=true}}
  const update=b=>{b.session=state;if(key==='stop')clearEffort(b)}
  if(demo){update(simulation);render();return}
  return runCommand(key,bytes,update)
@@ -319,11 +325,13 @@ function cancelEffort(b){
  b.epoch=(b.epoch||0)+1
  b.queued=b.desired=b.waiting=null
 }
-function adjust(dir){
+function adjust(dir,automatic=false){
+ if(!dir)return
  if($(dir>0?'plus':'minus').disabled)return
  const b=bike,n=(b?.desired??currentLevel())+dir
  if(!inRange(n))return
  if(demo){data.level=level=n;render();return}
+ if(!automatic&&b.hill){b.hill=null;b.hillOverride=true}
  b.queued=b.desired=n
  b.warning=null
  clearTimeout(b.timer)
@@ -397,3 +405,36 @@ $('fullscreen').onclick=async()=>{
 document.addEventListener('fullscreenchange',updateFullscreen)
 document.addEventListener('webkitfullscreenchange',updateFullscreen)
 updateFullscreen()
+
+// Use one measured baseline for the entire grade sequence. Do not compound offsets.
+function hillEffort(offset){
+ const b=bike
+ if(!b||demo||b.hillOverride||b.session!=='Running')return
+ const limit=Number($('hillLimit').value)
+ const active=offset!==null&&Number.isInteger(limit)&&limit>0&&limit<=3
+ if(!active&&!b.hill)return
+ if(b.warning||b.lock||b.error&&!b.fit){
+ b.hill=null;b.hillOverride=true
+ return
+ }
+ const measured=fresh('level')&&inRange(data.level)
+ if(!b.hill){
+ if(!measured||b.busy||b.desired!=null||b.waiting||b.queued)return
+ b.hill={base:data.level,target:data.level}
+ }
+ const h=b.hill
+ if(measured&&!b.busy&&!b.waiting&&b.desired==null&&data.level!==h.target){
+ b.hill=null;b.hillOverride=true
+ return
+ }
+ const delta=active?Math.max(-limit,Math.min(limit,offset)):0
+ const next=Math.max(1,Math.min(32,h.base+delta))
+ if(next!==h.target&&measured){
+ const dir=next-(b.desired??currentLevel())
+ if(dir&&!$(dir>0?'plus':'minus').disabled){
+ adjust(dir,true)
+ h.target=next
+ }
+ }
+ if(!active)b.hill=null
+}

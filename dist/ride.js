@@ -140,17 +140,18 @@ function createRide(){
  if(!batches.has(id)){
  const material=part.material===mat(jersey)?mat(0xffffff):part.material
  const copies=parts.filter(p=>p.geometry===part.geometry&&p.material===part.material).length
- const batch=new T.InstancedMesh(part.geometry,material,copies*10)
+ const batch=new T.InstancedMesh(part.geometry,material,copies*50)
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
  batch.frustumCulled=false
  batches.set(id,batch);scene.add(batch)
  }
  part.batch=batches.get(id)
  }
- const colors=[0xff4a25,0x3764f0,0xffc921,0xb047d9,0x00cfb7,0xd62d65,0x87ce35,0x3bb5fa,0xffefcf,0x293d53].map(c=>new T.Color(c))
+ const colors=jerseys.map(c=>new T.Color(c))
  let width=0,height=0
  function render(r){
- const distance=r.d
+ const distance=r.d,baseY=elevation(distance),hill=d=>elevation(d)-baseY
+ water.position.y=-1.2-baseY
  roadSeed=r.level*17+(r.seed%67)
  const area=scenery(r)
  $('landmark').textContent=districts[area.type]
@@ -161,9 +162,9 @@ function createRide(){
  }
  for(const {pos,geo,a,b,ya,yb} of strips){
  for(let i=0;i<count;i++){
- const t=2*i-9,x=path(distance+t)
+ const t=2*i-9,x=path(distance+t),y=hill(distance+t)
  const gap=gapAt(distance+t),side=Math.sign(a+b)
- pos.setXYZ(2*i,x+a+(side||-1)*gap,ya,-t);pos.setXYZ(2*i+1,x+b+(side||1)*gap,yb,-t)
+ pos.setXYZ(2*i,x+a+(side||-1)*gap,ya+y,-t);pos.setXYZ(2*i+1,x+b+(side||1)*gap,yb+y,-t)
  }
  pos.needsUpdate=true
  if(!geo.attributes.normal)geo.computeVertexNormals()
@@ -174,21 +175,21 @@ function createRide(){
  const {gate,light}=arches[i],d=gates[i],z=d-distance
  gate.visible=z> -6&&z<160
  if(!gate.visible)continue
- gate.position.set(path(d),0,-z)
+ gate.position.set(path(d),hill(d),-z)
  gate.rotation.y=-Math.atan(slope(d))
  light.color.set(gateColor(r.speed/r.target))
  }
  forks.forEach((fork,i)=>{
  const d=(i?following:local).split
  fork.visible=d-distance<160&&d-distance> -9
- if(fork.visible)fork.position.set(path(d),0,distance-d)
+ if(fork.visible)fork.position.set(path(d),hill(d),distance-d)
  })
  const available=local.bottles.concat(following.bottles)
  for(let i=0;i<bottles.length;i++){
  const bottle=bottles[i],{d,x}=available[i],z=d-distance
  bottle.visible=z> -4&&z<135&&!r.taken.has(d)
  if(!bottle.visible)continue
- bottle.position.set(path(d)+offset(d,x),.86+.13*sin(r.seconds*3+d),-z)
+ bottle.position.set(path(d)+offset(d,x),hill(d)+.86+.13*sin(r.seconds*3+d),-z)
  bottle.rotation.z=.16*sin(r.seconds*2+d)
  }
  for(const batch of batches.values())batch.count=0
@@ -196,9 +197,9 @@ function createRide(){
  const lateral=offset(d,side)
  const x=path(d)+lateral
  const angle=Math.atan((path(d+.5)+offset(d+.5,side))-(path(d-.5)+offset(d-.5,side)))
- rider.position.set(x,.03,distance-d);rider.rotation.y=-angle-turn*.18;rider.rotation.z=-turn*.19
- shadow.position.set(x-.11,.024,distance-d)
- shadow.rotation.z=-angle
+ rider.position.set(x,hill(d)+.03,distance-d);rider.rotation.x=Math.atan(gradient(d)/100);rider.rotation.y=-angle-turn*.18;rider.rotation.z=-turn*.19
+ shadow.position.set(x-.11,hill(d)+.024,distance-d)
+ shadow.rotation.x=-pi/2+Math.atan(gradient(d)/100);shadow.rotation.z=-angle
  for(const wheel of wheels)wheel.rotation.z=-d/.35
  for(const l of legs){
  const p=phase+(l.side===1?0:pi),ankle=vec(.115*l.side,.39+.16*cos(p),.085-.16*sin(p))
@@ -228,8 +229,8 @@ function createRide(){
  }
  const lateral=offset(distance,r.x)
  const lead=offset(distance+5,r.x)
- camera.position.set(path(distance-5)+lateral*.57+Math.sign(lateral)*gapAt(distance)*.43,2.52,w<h?5.8:5.1)
- camera.lookAt(path(distance+5)+lead*.56+Math.sign(lead)*gapAt(distance+5)*.44,1.04,-5)
+ camera.position.set(path(distance-5)+lateral*.57+Math.sign(lateral)*gapAt(distance)*.43,2.52+hill(distance-5),w<h?5.8:5.1)
+ camera.lookAt(path(distance+5)+lead*.56+Math.sign(lead)*gapAt(distance+5)*.44,1.04+hill(distance+5),-5)
  renderer.render(scene,camera)
  }
  return {render}
@@ -237,7 +238,23 @@ function createRide(){
 
 ;(()=>{
  const manual=$('manual'),difficulty=$('difficulty'),course=$('course'),duration=$('minutes')
- courses.forEach(([name],i)=>course.add(new Option(name,i)))
+ courses.forEach(([name],i)=>course.add(new Option((courses[i][2]?"▲ ":"")+name,i)))
+ const dots=jerseys.map(color=>{
+ const dot=document.createElement('i')
+ dot.style.backgroundColor=color
+ $('pack').append(dot)
+ return dot
+ })
+ let nextMap=0
+ function mapPack(now){
+ if(now<nextMap)return
+ nextMap=now+75
+ const {points,size}=gapDots(r,$('pack').clientHeight)
+ $('pack').style.setProperty('--diameter',size+'px')
+ points.forEach(({x,y},i)=>{
+ dots[i].style.transform='translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px))'
+ })
+ }
  function clock(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
  let r=newRace(+difficulty.value),ride,onRide=false,running=false,last=0,frame=0,lastBurst=0,particles=[]
  const party=$('party'),ctx=party.getContext('2d')
@@ -269,7 +286,7 @@ function createRide(){
  $(id).setAttribute('aria-pressed',String(active))
  }
  cancelAnimationFrame(frame)
- if(!show){running=false;draw();return}
+ if(!show){hillEffort(null);running=false;draw();return}
  try{
  ride??=createRide()
  last=performance.now();loop(last)
@@ -282,9 +299,9 @@ function createRide(){
  $('consoleTab').onclick=()=>screen(false)
  $('gameTab').onclick=()=>screen(true)
  $('pace').oninput=()=>$('paceOut').textContent=$('pace').value+' km/h'
- manual.onchange=()=>{$('speedBox').hidden=!manual.checked}
+ manual.onchange=()=>{hillEffort(null);$('speedBox').hidden=!manual.checked}
  $('play').onclick=async()=>{
- if(running){running=false;return}
+ if(running){running=false;hillEffort(null);return}
  if(!steering.active){
  $('play').disabled=true
  const ok=await steering.start()
@@ -294,16 +311,26 @@ function createRide(){
  running=onRide
  }
  function reset(){
+ hillEffort(null)
+ if(bike)bike.hillOverride=false
  running=false
  if(!duration.checkValidity()){
  duration.value=clamp(Math.round(Number(duration.value)||15),1,180)
  }
- r=newRace(+difficulty.value,+duration.value,+course.value);particles=[];lastBurst=0
+ r=newRace(+difficulty.value,+duration.value,+course.value,+$('riderCount').value)
+ dots.forEach((dot,i)=>dot.hidden=i>r.rivals.length)
+ $('fieldSize').textContent=r.rivals.length+1
+ $('riderCount').disabled=false
+ $('fieldHint').hidden=true
+ nextMap=0
+ particles=[];lastBurst=0
  ctx.clearRect(0,0,party.width,party.height)
  $('result').hidden=true;$('play').hidden=false
- $('targetText').textContent='Top three · '+r.watts+' W'
+ $('targetText').textContent=courses[r.level][2]?'Hills':'Flat'
+ $('grade').hidden=!courses[r.level][2]
  difficulty.disabled=duration.disabled=course.disabled=false
  }
+ $("riderCount").addEventListener("change",reset)
  difficulty.onchange=course.onchange=duration.onchange=reset
  $('restart').onclick=$('again').onclick=reset
  reset()
@@ -318,7 +345,7 @@ function createRide(){
  if(!onRide)return
  const dt=Math.max(0,Math.min(1,(now-last)/1000))
  last=now
- if($('settings').open||document.hidden){frame=requestAnimationFrame(loop);return}
+ if($('settings').open||document.hidden){hillEffort(null);frame=requestAnimationFrame(loop);return}
  const power=!demo&&bike&&fresh('power')?data.power:null
  const live=Number.isFinite(power)
  const drive=manual.checked?+$('pace').value:live?Math.min(65,speedFor(power)):0
@@ -327,11 +354,17 @@ function createRide(){
  const active=running&&ready&&(manual.checked||live&&bike.session!=='Paused'&&bike.session!=='Stopped')&&(r.seconds>0||drive>0)
  if(active){
  difficulty.disabled=duration.disabled=course.disabled=true
+ $('riderCount').disabled=true
+ $('fieldHint').hidden=false
  const steps=Math.max(1,Math.ceil(dt*60))
  for(let i=0;i<steps;i++)raceStep(r,dt/steps,drive,steering.value,!manual.checked&&fresh('cadence')?data.cadence:null)
  if(r.finish)finish()
  }
  $('play').textContent=running?'Pause race':!steering.active?'Enable camera':r.seconds?'Resume race':'Start race'
+ const grade=gradient(r.d)
+ hillEffort(active&&!r.finish&&!manual.checked&&courses[r.level][2]?hillOffset(grade):null)
+ $('grade').textContent=(grade>0?'+':'')+grade.toFixed(1)+'%'+(bike&&!manual.checked?(bike.hill?' · Auto':' · Manual'):'')
+ mapPack(now)
  ride.render(r);confetti(dt)
  $('drive').textContent=manual.checked?'Demo':live?Math.round(power)+' W':'— W'
  $('km').textContent=(r.d/1000).toFixed(2)+' km'
@@ -349,6 +382,6 @@ function createRide(){
  $('gameNote').textContent=note;$('gameNote').hidden=!note
  frame=requestAnimationFrame(loop)
  }
- document.addEventListener('visibilitychange',()=>{last=performance.now()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hillEffort(null);last=performance.now()})
  if(location.hash==='#ride')screen(true)
 })()
