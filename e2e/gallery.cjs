@@ -1,8 +1,8 @@
 const fs=require('node:fs')
 const path=require('node:path')
 module.exports=(folder,views)=>{
-  const groups=['Console','Configuration','Race']
-  const group=v=>v.name.startsWith('console')||v.name==='mobile'?0:/^(settings|tuning)/.test(v.name)?1:2
+  const groups=['Console','Configuration','Race','Gravel']
+  const group=v=>v.name.startsWith('console')||v.name==='mobile'?0:/^(settings|tuning)/.test(v.name)?1:v.name.startsWith('gravel')?3:2
   fs.writeFileSync(path.join(folder,'index.html'),`<!doctype html><html lang="en"><meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1"><title>SwaySpoke screenshots</title>
   <style>

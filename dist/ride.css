@@ -284,3 +284,39 @@ footer button{padding:3px;min-height:32px}
  #world.first-person .leanbar{top:60px;width:clamp(34px,calc(85vw - 245px),90px);left:56%}
  #viewToggle{top:48px}
 }
+
+/* Solo gravel */
+.gravelbar,#trailMap,#terrainInfo,.gravel .racebar,.gravel .raceConfig,.gravel #fieldHint,.gravel #pack,.gravel .course,.gravel #raceInfo,.gravel #grade,.gravel .rank,.gravel #party{display:none}
+.gravel .gravelbar,.gravelbar label{display:flex;align-items:center;gap:12px}
+.gravelbar svg{color:var(--lime)}
+#gravelRegion{height:40px;padding:5px 9px;border-radius:10px;font-size:15px;background-color:#202931}
+#roam{color:var(--muted);font-size:14px}
+.gravelbar .switch{margin-left:auto}
+#gravelBrake{touch-action:none;user-select:none;-webkit-user-select:none;border:1px solid #b3794b;background:#38271e;color:#ffe1b4;min-width:100px}
+#gravelBrake.braking{background:#ffbb66;color:#13100b}
+.gravel #trailMap{display:block;position:absolute;right:13px;top:68px;margin:0;width:clamp(72px,9vw,108px);height:auto;aspect-ratio:1;border:1px solid #fff7;border-radius:50%;pointer-events:none}
+.gravel #terrainInfo{display:grid;position:absolute;left:12px;top:15px;background:#0a1929d9;padding:10px 12px;border-radius:13px;gap:3px;font-size:13px}
+#groundName{color:var(--lime);font-size:15px}
+#climbNow{color:#d0dbe0}
+@media(max-width:1090px){
+ #version{display:none}
+ .tabs,.tabs button:not(#config){gap:4px;padding-inline:8px}
+ .brand .mark,#screenLabel{display:none}
+}
+@media(max-width:850px){.brand{display:none}}
+@media(max-width:620px){
+ .brand{display:flex}
+ .tabs{padding-inline:0}
+ #gravelRegion{font-size:12px;max-width:38vw;height:34px}
+ #roam,.gravelbar svg{display:none}
+ .gravel .gravelbar,.gravelbar label{gap:4px}
+ #gravelBrake{min-width:60px;font-size:13px;min-height:34px;padding:5px 8px}
+ .gravel #terrainInfo{top:48px;left:6px;padding:6px 8px;font-size:11px}
+ #groundName{font-size:12px}
+ .gravel #trailMap{top:95px;right:6px;width:62px}
+}
+@media(max-height:550px) and (min-width:621px){
+ .gravel #terrainInfo{top:8px;font-size:11px;padding:6px 8px}
+ #gravelBrake,#gravelRegion{height:33px;min-height:33px;padding-block:4px}
+ .gravel #trailMap{top:47px;width:64px}
+}
