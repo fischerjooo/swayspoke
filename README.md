@@ -21,13 +21,14 @@ On the seven ▲ courses, the slope changes resistance automatically during a ru
 
 ### Gravel
 
-Open [Gravel](https://fischerjooo.github.io/swayspoke/#gravel) for an untimed solo ride. **Alpine meadow** starts on broad hardpack. **Talus ridge** starts on a narrow, rocky climb. **Amber forest** starts among golden larches. Start bike training, enable your camera and choose **Start ride**. For a virtual ride without a bike, enable **Demo speed**. Steering still uses the camera.
+Open [Gravel](https://fischerjooo.github.io/swayspoke/#gravel) for an untimed solo ride. **Alpine meadow** starts on broad hardpack. **Talus ridge** starts on a narrow, rocky climb. **Amber forest** starts among golden larches. Start bike training, enable your camera and choose **Start ride**. For a virtual ride without a bike, enable **Demo speed**. Drag the green steering dot to turn, or use your camera.
 
 - Lean to turn. Straightening up lets **Trail assist** follow bends when you are on a trail. Switch it off to hold a free heading. The rider keeps balancing in either setting.
 - The map rotates with the bike. The green arrow is you. Pale lines are the main tracks and amber lines mark connecting singletrack. You can ride off the trail or turn around and retrace your route.
 - Hold **Brake** to slow the virtual bicycle. This button has no effect on the trainer. The training controls remain separate. Use **New ride** to reset the ride and unlock the starting area.
+- A glancing impact can deflect the bike. Hard collisions with a trunk or boulder, a steep traverse, a heavy landing or a sustained skid can throw the rider. The camera pulls back to follow the fall and the terrain panel shows what happened. After about 2.6 seconds you remount on a nearby trail in the same camera view. Ride time continues, and the fall and remount add no distance. A virtual crash does not brake or stop your trainer.
 - On the bike, power drives the model and cadence turns the pedals. Filtered ground slope uses the same configurable effort limit as hilly races. Manual effort changes set the baseline. Turn automatic effort off in **Config** if desired.
-- The simulation runs at 120 steps per second. It models drive, drag, tyre grip, weight transfer, two sprung wheel contacts, leaning and steering feedback. The rider shifts weight as the ground changes. Two-joint inverse kinematics place hands and feet on the bars and pedals. These are approximate dynamics for a game. Trees and large rocks affect motion. Trail posts, small stones and fallen logs are scenic details.
+- The simulation runs at 120 steps per second. It models drive, drag, tyre grip, weight transfer, two sprung wheel contacts, leaning and steering feedback. The rider shifts weight as the ground changes. Two-joint inverse kinematics place hands and feet on the bars and pedals. During a fall, separate linked body and bike models respond to momentum, gravity, friction and ground contact. These are approximate dynamics for a game. Trees and large rocks affect motion. Trail posts, small stones and fallen logs are scenic details.
 
 ### Choose the camera
 
@@ -49,7 +50,11 @@ At forks, read the overhead signs. One branch gives a 2–4% speed bonus and the
 
 Your dot has a white outline. Riders ahead appear above it, those behind appear below it. The scale compresses distant gaps. Reset a race to change its field size.
 
-Without a bike, use **Try demo** for simulated console readings or **Demo speed** in the race. Steering still requires the camera. The game requires WebGL.
+### Demo steering
+
+On the Console, **Try demo** enables simulated readings and checks **Demo speed** for both games. You can also enable **Demo speed** directly in Race or Gravel. Start the ride, then touch and drag the green dot. Moving farther from center turns harder. Release to go straight or resume camera steering if tracking is active. The bar also accepts mouse drags and, when focused, the left and right arrow keys.
+
+Demo rides work without camera access. Bike-powered rides still use camera steering. Both games require WebGL.
 
 ## Compatibility and privacy
 

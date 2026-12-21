@@ -97,7 +97,13 @@ function tick(){
  samples=samples.slice(-60);render();draw()
 }
 function reset(show){
+ const changed=demo!==show
  demo=show;data={};samples=[];simulation={session:'Running'}
+ if(changed){
+   // Carry an explicit console demo choice into both riding modes.
+   $('manual').checked=show
+   $('manual').onchange?.()
+ }
  if(show){for(let i=59;i>0;i--)samples.push(simulate(seconds-i));tick()}else{render();draw()}
 }
 $('demo').onclick=()=>{message();reset(!demo)}
