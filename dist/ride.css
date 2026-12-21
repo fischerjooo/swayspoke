@@ -263,3 +263,24 @@ footer button{padding:3px;min-height:32px}
  #grade svg{width:100px;height:21px}
  #slopeLabel{font-size:12px}
 }
+
+#viewToggle{position:absolute;right:10px;top:14px;min-height:40px;padding:7px 10px;gap:6px;border:1px solid #fff5;background:#0a1929eb;color:#fff}
+.first-person #viewToggle{color:var(--lime)}
+#world #pack{top:max(15%,60px)}
+#world.first-person .leanbar{top:78px;bottom:auto;width:120px}
+#world.first-person #gameNote{bottom:38%}
+@media(max-width:740px){
+ #viewToggle{top:52px;right:6px;padding:6px}
+ #world #pack{top:max(19%,100px)}
+ #world.first-person .leanbar{top:53px;width:75px}
+}
+@media(max-height:550px) and (min-width:621px){
+ #viewToggle{top:7px;min-height:34px;padding:5px 9px}
+ #world #pack{top:44px}
+ #world.first-person .leanbar{top:43px;width:92px;height:4px}
+}
+@media(max-width:620px){
+ #world #grade{top:48px}
+ #world.first-person .leanbar{top:60px;width:clamp(34px,calc(85vw - 245px),90px);left:56%}
+ #viewToggle{top:48px}
+}

@@ -19,6 +19,10 @@ From the repository root, run `python3 -m http.server 8000 --bind 127.0.0.1 --di
 
 On the seven ▲ courses, the slope changes resistance automatically during a running workout with live effort data. The default limit is three levels above or below the measured starting effort, always within 1–32. Choose Off or a smaller limit in Config. A confirmed manual change sets the base for subsequent slope bands. The hill panel shows the slope, distance to the next crest or valley, and bike reading versus target. The moving profile shows about 960 metres ahead. New races vary the lengths, grades and rests along the route. All riders start ahead of you. Pausing or ending the race requests the baseline again when automatic control and fresh readings are available. Confirm the level on the bike. The eight original courses and Demo speed do not apply hill changes.
 
+### Choose the camera
+
+Tap the camera button in the upper right of the race. **1st** switches to the handlebars and **3rd** returns to the chase camera. You can switch while moving. The stem display shows speed in km/h. The view stays selected between races until you reload the app.
+
 ### Explore the routes
 
 | Course | Opening terrain |

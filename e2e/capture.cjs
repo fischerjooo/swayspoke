@@ -103,6 +103,8 @@ async function run(){
     await page.check('#manual')
     await page.locator('#pace').press('ArrowRight')
     assert.equal(await page.locator('#paceOut').textContent(),'23 km/h')
+    const toggle=page.locator('#viewToggle')
+    assert.equal(await toggle.getAttribute('aria-label'),'Switch to first person')
     await capture('race','Race start · desktop')
     // Synthetic neutral steering and accelerated simulation live only in this test page.
     await page.evaluate(()=>{
@@ -154,6 +156,20 @@ async function run(){
         assert.match(await page.locator('#nextSlope').innerText(),name==='ascent'?/Steeper|Crest/:/Climb|Valley/)
       }
       await capture(name,title)
+      if(['ascent','descent','fork'].includes(name)){
+        const before=await page.locator('#remaining').innerText()
+        await toggle.click()
+        await page.waitForFunction(()=>document.querySelector('#world.first-person')&&document.querySelector('#remaining').textContent!=='15:00')
+        assert.equal(await toggle.getAttribute('aria-label'),'Switch to third person')
+        assert.equal(await page.inputValue('#course'),String(course))
+        assert.equal(await page.locator('#play').innerText(),'Pause race')
+        await capture('first-'+name,'First person · '+title)
+        await toggle.click()
+        assert.equal(await toggle.getAttribute('aria-label'),'Switch to first person')
+        assert.equal(await page.locator('#world.first-person').count(),0)
+        assert.ok(await page.locator('#remaining').innerText()<=before)
+        assert.equal(await page.locator('#course').isDisabled(),true)
+      }
     }
     await page.evaluate(()=>document.querySelector('#consoleTab').click())
     require('./gallery.cjs')(shots,views)

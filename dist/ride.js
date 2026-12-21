@@ -149,8 +149,80 @@ function createRide(){
  part.batch=batches.get(id)
  }
  const colors=jerseys.map(c=>new T.Color(c))
- let width=0,height=0
- function render(r){
+ // A separate near view keeps the cockpit in frame across phone and tablet aspect ratios.
+ function makeCockpit(){
+ const cockpit=new T.Scene(),lens=new T.OrthographicCamera(-1,1,1,-1,.01,6)
+ const bars=group(cockpit)
+ cockpit.add(new T.HemisphereLight(0xfff8ec,0x829bb2,2))
+ const sun=new T.DirectionalLight(0xfff0cf,2.4)
+ sun.position.set(-2,4,1);cockpit.add(sun)
+ lens.position.set(0,1.58,1.3);lens.lookAt(0,0,0)
+ const graphite=0x172432,alloy=0x536a7b,paint=0x11cdb9,grip=0x263645
+ function tube(points,radius,color){
+ const curve=new T.CatmullRomCurve3(points.map(p=>vec(...p)))
+ return mesh(bars,new T.TubeGeometry(curve,24,radius,10,false),color)
+ }
+ // Front tyre, rim, fork blades, frame, cables and bar tape.
+ const wheel=group(bars)
+ wheel.position.set(0,-.58,-.26);wheel.rotation.y=pi/2
+ mesh(wheel,new T.TorusGeometry(.33,.019,10,64),0x111921)
+ mesh(wheel,new T.TorusGeometry(.306,.013,8,56),alloy)
+ for(let i=0;i<10;i++)mesh(wheel,cube,0x95afb9,0,0,0,.002,.615,.002).rotation.z=i*pi/10
+ tube([[0,-.11,.07],[0,-.13,.22],[0,-.19,.56]],.034,paint)
+ tube([[0,-.11,.07],[0,-.06,.02],[0,-.015,-.005]],.034,graphite)
+ for(const side of [-1,1]){
+ const line=(points,r,c)=>tube(points.map(([x,y,z])=>[x*side,y,z]),r,c)
+ line([[0,-.1,.07],[.038,-.18,.007],[.041,-.38,-.116],[.033,-.58,-.26]],.014,paint)
+ line([[0,0,0],[.125,0,-.006],[.201,.004,-.044],[.223,.012,-.113]],.018,graphite)
+ line([[.073,0,0],[.135,0,-.009],[.2,.005,-.044],[.223,.012,-.113]],.019,paint)
+ line([[.223,.012,-.113],[.237,-.043,-.139],[.248,-.109,-.089],[.259,-.12,.036]],.018,grip)
+ line([[.223,0,-.098],[.226,.027,-.13],[.225,.059,-.144]],.022,graphite)
+ mesh(bars,ball,graphite,.225*side,.06,-.144,.023,.019,.023)
+ line([[.229,.028,-.139],[.24,-.02,-.184],[.25,-.097,-.15]],.009,alloy)
+ line([[.208,.005,-.117],[.145,-.028,-.19],[.04,-.1,-.114],[.012,-.18,.035]],.003,graphite)
+ for(const [x,color] of [[.055,alloy],[.075,0xb7ff53],[.165,0x0d807e]]){
+ const ring=mesh(bars,cyl,color,side*x,0,x>.14?-.018:0,.020,.006,.020)
+ ring.rotation.z=pi/2
+ }
+ }
+ mesh(bars,cube,graphite,0,.004,.046,.054,.044,.138)
+ mesh(bars,cyl,alloy,0,.029,.098,.023,.009,.023)
+ mesh(bars,cyl,graphite,0,.035,.098,.016,.005,.016)
+ const display=document.createElement('canvas')
+ display.width=192;display.height=220
+ const ctx=display.getContext('2d'),texture=new T.CanvasTexture(display)
+ texture.colorSpace=T.SRGBColorSpace
+ mesh(bars,cube,alloy,0,.034,-.025,.092,.03,.111)
+ const screen=mesh(bars,new T.PlaneGeometry(.084,.102),new T.MeshBasicMaterial({map:texture}),0,.05,-.025)
+ screen.rotation.x=-pi/2
+ let lastSpeed=-1,lastW=0,lastH=0
+ return (r,w,h)=>{
+ if(w!==lastW||h!==lastH){
+ const span=Math.max(.71,.81*h/w),half=span*w/h/2
+ const below=Math.max(.126,span*.145)
+ lens.left=-half;lens.right=half;lens.bottom=-below;lens.top=span-below
+ lens.updateProjectionMatrix();lastW=w;lastH=h
+ }
+ const speed=Math.round(r.speed)
+ if(speed!==lastSpeed){
+ lastSpeed=speed
+ ctx.fillStyle='#0b1620';ctx.fillRect(0,0,192,220)
+ ctx.textAlign='center';ctx.fillStyle='#c0fa55';ctx.font='bold 110px Arial';ctx.fillText(String(speed),96,134)
+ ctx.fillStyle='#e3f2f7';ctx.font='bold 33px Arial';ctx.fillText('KM/H',96,185)
+ texture.needsUpdate=true
+ }
+ wheel.rotation.z=-r.d/.35
+ bars.rotation.y=-r.turn*.095
+ bars.rotation.z=-r.turn*.05
+ renderer.autoClear=false
+ renderer.clearDepth()
+ renderer.render(cockpit,lens)
+ renderer.autoClear=true
+ }
+ }
+ let cockpit
+ let width=0,height=0,previousView=null
+ function render(r,firstPerson){
  const distance=r.d,baseY=roadHeight(distance),hill=d=>roadHeight(d)-baseY
  water.position.y=-1.2-baseY
  roadSeed=r.level*17+(r.seed%67)
@@ -158,8 +230,9 @@ function createRide(){
  $('landmark').textContent=area.key==='ridge'&&area.alt>24?'Skyline ridge':area.key==='terraces'&&area.type===0?'Vineyards':districts[area.type]
  const w=$('world').clientWidth,h=$('world').clientHeight
  if(!w||!h)return
- if(w!==width||h!==height){
- width=w;height=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?68:53;camera.updateProjectionMatrix()
+ if(w!==width||h!==height||previousView!==firstPerson){
+ previousView=firstPerson
+ width=w;height=h;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=firstPerson?(w<h?83:65):(w<h?68:53);camera.updateProjectionMatrix()
  }
  for(const {pos,geo,a,b,ya,yb} of strips){
  for(let i=0;i<count;i++){
@@ -237,10 +310,12 @@ function createRide(){
  if(part.material===mat(jersey))batch.setColorAt(i,color)
  }
  }
- pose(distance,r.x,r.phase,r.turn,colors[0])
+ if(!firstPerson)pose(distance,r.x,r.phase,r.turn,colors[0])
  for(const a of r.rivals){
  const z=a.d-distance
- if(z> -6.5&&z<140)pose(a.d,a.x,a.phase,a.turn,colors[a.id+1])
+ // Hide riders passing directly through the eye position, keeping adjacent riders visible.
+ const close=firstPerson&&z<1.45&&Math.abs(offset(a.d,a.x)-offset(distance,r.x))<.5
+ if(z>(firstPerson ? (close?1.45:.25) : -6.5)&&z<140)pose(a.d,a.x,a.phase,a.turn,colors[a.id+1])
  }
  for(const batch of batches.values()){
  batch.instanceMatrix.needsUpdate=true
@@ -248,14 +323,33 @@ function createRide(){
  }
  const lateral=offset(distance,r.x)
  const lead=offset(distance+5,r.x)
+ if(firstPerson){
+ // Aim down the selected branch, smoothing the approach to a fork.
+ const eye=path(distance)+lateral
+ const ahead=distance+8
+ const target=path(ahead)+offset(ahead,r.x)
+ camera.position.set(eye,1.62,-.23)
+ camera.lookAt(target+r.turn*.28,.56+.52*hill(ahead),-8)
+ }else{
  camera.position.set(path(distance-5)+lateral*.57+Math.sign(lateral)*gapAt(distance)*.43,2.52+.22*hill(distance-5),w<h?5.8:5.1)
  camera.lookAt(path(distance+5)+lead*.56+Math.sign(lead)*gapAt(distance+5)*.44,1.04+.22*hill(distance+5),-5)
+ }
  renderer.render(scene,camera)
+ if(firstPerson){cockpit??=makeCockpit();cockpit(r,w,h)}
  }
  return {render}
 }
 
 ;(()=>{
+ let firstPerson=false
+ $('viewToggle').onclick=()=>{
+ firstPerson=!firstPerson
+ const action=firstPerson?'Switch to third person':'Switch to first person'
+ $('viewToggle').setAttribute('aria-label',action)
+ $('viewToggle').title=action
+ $('viewLabel').textContent=firstPerson?'3rd':'1st'
+ $('world').classList.toggle('first-person',firstPerson)
+ }
  const manual=$('manual'),difficulty=$('difficulty'),course=$('course'),duration=$('minutes')
  courses.forEach(([name],i)=>course.add(new Option((courses[i][2]?"▲ ":"")+name,i)))
  const dots=jerseys.map(color=>{
@@ -404,7 +498,7 @@ function createRide(){
  hillEffort(active&&!r.finish&&!manual.checked&&courses[r.level][2]?hillOffset(grade):null)
  showHill(grade)
  mapPack(now)
- ride.render(r);confetti(dt)
+ ride.render(r,firstPerson);confetti(dt)
  $('drive').textContent=manual.checked?'Demo':live?Math.round(power)+' W':'— W'
  $('km').textContent=(r.d/1000).toFixed(2)+' km'
  $('remaining').textContent=clock(Math.max(0,Math.ceil(r.duration-r.seconds-1e-7)))
