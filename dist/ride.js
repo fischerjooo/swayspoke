@@ -337,7 +337,26 @@ function createRide(){
  renderer.render(scene,camera)
  if(firstPerson){cockpit??=makeCockpit();cockpit(r,w,h)}
  }
- return {render}
+ let wilderness,terrain,gravelCockpit
+ function offroad(state,world,dt,first,active){
+   const w=$('world').clientWidth,h=$('world').clientHeight
+   if(!w||!h)return
+   if(terrain!==world){
+     wilderness?.dispose()
+     wilderness=createGravelView(T,renderer,world)
+     terrain=world
+   }
+   if(w!==width||h!==height||previousView!=='gravel'){
+     previousView='gravel';width=w;height=h
+     renderer.setSize(w,h,false)
+   }
+   wilderness.render(state,dt,first,w,h)
+   if(first){
+     gravelCockpit??=createGravelCockpit(T,renderer)
+     gravelCockpit(state,w,h,active)
+   }
+ }
+ return {render,offroad}
 }
 
 ;(()=>{
@@ -410,11 +429,25 @@ function createRide(){
  ctx.fillRect(-3,-5,6*Math.cos(p.angle*1.6),10);ctx.restore()
  }
  }
- function screen(show){
+ const expedition=createGravelMode()
+ let gravel=false
+ function screen(show,free=false){
+ if(!show||gravel!==free){
+   running=false;hillEffort(null);expedition.release()
+   ctx.clearRect(0,0,party.width,party.height)
+ }
+ gravel=free
+ document.body.classList.toggle('gravel',gravel)
+ $('scene').setAttribute('aria-label',gravel?'Solo gravel ride':'Timed cycling race')
+ $('restart').textContent=gravel?'New ride':'Reset race'
+ $('play').hidden=!gravel&&r.finish
+ $('result').hidden=gravel||!r.finish
+ $('riderCount').disabled=gravel||r.seconds>0&&!r.finish
+ $('fieldHint').hidden=!$('riderCount').disabled
  onRide=show
  document.body.classList.toggle('playing',show)
  $('game').hidden=!show
- for(const [id,active] of [['gameTab',show],['consoleTab',!show]]){
+ for(const [id,active] of [['gameTab',show&&!free],['gravelTab',free],['consoleTab',!show]]){
  $(id).classList.toggle('active',active)
  $(id).setAttribute('aria-pressed',String(active))
  }
@@ -425,12 +458,14 @@ function createRide(){
  last=performance.now();loop(last)
  }catch(e){
  console.error(e)
- $('gameNote').textContent='The race needs WebGL. Enable hardware acceleration and reopen this page.'
+ $('gameNote').textContent='Riding needs WebGL. Enable hardware acceleration and reopen this page.'
  $('play').disabled=true
  }
  }
  $('consoleTab').onclick=()=>screen(false)
  $('gameTab').onclick=()=>screen(true)
+ $('gravelTab').onclick=()=>screen(true,true)
+ $('gravelRegion').onchange=()=>{running=false;expedition.reset()}
  $('pace').oninput=()=>$('paceOut').textContent=$('pace').value+' km/h'
  manual.onchange=()=>{hillEffort(null);$('speedBox').hidden=!manual.checked}
  $('play').onclick=async()=>{
@@ -465,7 +500,11 @@ function createRide(){
  }
  $("riderCount").addEventListener("change",reset)
  difficulty.onchange=course.onchange=duration.onchange=reset
- $('restart').onclick=$('again').onclick=reset
+ $('again').onclick=reset
+ $('restart').onclick=()=>{
+ if(gravel){running=false;expedition.reset();return}
+ reset()
+ }
  reset()
  function finish(){
  running=false
@@ -484,6 +523,10 @@ function createRide(){
  const drive=manual.checked?+$('pace').value:live?Math.min(65,speedFor(power)):0
  if(!steering.active&&running)running=false
  const ready=steering.active&&steering.tracked
+ if(gravel){
+   expedition.frame({dt,running,ready,power,live,manual:manual.checked,pace:+$('pace').value,ride,firstPerson,clock})
+   frame=requestAnimationFrame(loop);return
+ }
  const active=running&&ready&&(manual.checked||live&&bike.session!=='Paused'&&bike.session!=='Stopped')&&(r.seconds>0||drive>0)
  if(active){
  difficulty.disabled=duration.disabled=course.disabled=true
@@ -519,5 +562,5 @@ function createRide(){
  frame=requestAnimationFrame(loop)
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hillEffort(null);last=performance.now()})
- if(location.hash==='#ride')screen(true)
+ if(location.hash==='#ride'||location.hash==='#gravel')screen(true,location.hash==='#gravel')
 })()

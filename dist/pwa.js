@@ -1,6 +1,7 @@
 'use strict'
 ;(()=>{
   let promptEvent
+  document.getElementById('buildLabel').textContent='SwaySpoke · '+document.getElementById('version').textContent
   const install = document.getElementById('install')
   install.hidden = true
   window.addEventListener('beforeinstallprompt', event => {
@@ -31,7 +32,7 @@ if ('serviceWorker' in navigator) {
       btn.id='updateApp'
       btn.textContent='Update & reload'
       btn.onclick=()=>{
-        if (!confirm('Reload SwaySpoke now? This disconnects the bike and resets the race.')) return
+        if (!confirm('Reload SwaySpoke now? This disconnects the bike and resets your ride.')) return
         navigator.serviceWorker.addEventListener('controllerchange',()=>location.reload(),{once:true})
         registration.waiting?.postMessage('activate')
       }

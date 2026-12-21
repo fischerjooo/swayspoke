@@ -25,15 +25,17 @@ Open http://127.0.0.1:8000 for development. Edit dist directly. Build creates a 
 | npm run check | Syntax, asset references, unique IDs, manifest scope, offline inventory, simulated Pages builds and preview cleanup |
 | npm test | Node tests for packet parsing, signed fields, effort bounds, checksums and simulated GATT writes. Synthetic pixels cover partial visibility, lighting flicker, aspect changes and stale steering. |
 | npm test | Race playtests simulate five minutes at each difficulty with nine rivals. Other tests cover scene transitions, steering, boosts, gate feedback, 5–50 rider fields, dot placement and grade limits. Mocked FTMS checks validate baseline restoration and manual override. |
-| npm run build && npm run budget | Under 4 MiB total before screenshots, 64 KiB compressed first-party HTML/CSS/JS and 12 seconds CPU wall time for ten simulated minutes |
+| npm test | Gravel checks power, gradients, steering, balance, wheel contact, braking, technical descents, continuity at junctions and recovery across four seeded slaloms. |
+| npm run build && npm run budget | Under 4 MiB before screenshots, 64 KiB compressed core HTML/CSS/JS plus 32 KiB compressed Gravel modules. Ten minutes of simulated Race must finish in 12 seconds and one minute of Gravel in two seconds. |
 | npm run e2e | Chromium opens a local project subpath, checks pairing defaults, demo controls, fullscreen, settings, WebGL course selection, manual speed, horizontal overflow and offline reload. Local load must finish in six seconds. |
 
-Reports include artifacts/browser.json and artifacts/budget.json. Compare on similar runners. Local navigation time and simulation cost cannot establish real network latency, battery use or sustained WebGL frame rate. The 26 screenshot views include five console sizes, Config and camera controls, race setup and ten simulated riding scenes with three additional first-person captures. The in-race captures use neutral steering and accelerated simulation only in Playwright. The screenshots are review aids. CI checks for empty captures but does not judge visual quality.
+Reports include artifacts/browser.json and artifacts/budget.json. Compare on similar runners. Local navigation time and simulation cost cannot establish real network latency, battery use or sustained WebGL frame rate. The 31 screenshot views include five console sizes, Config and camera controls, race setup and ten simulated riding scenes with three additional first-person captures, plus five Gravel views across three starting areas. Playwright accelerates the simulation with synthetic steering, verifies Gravel braking and checks that cockpit and HUD pause together. The screenshots are review aids. CI checks for empty captures but does not judge visual quality.
 
 ## Device and playtest checklist
 
 - Record app version, browser, viewport and firmware. Check permission denial, reconnect, start, pause, resume and stop. Compare power, cadence and live effort against the console. Try a short sequence of low effort changes and verify the final reading. Keep the physical brake accessible.
 - Test mirrored camera movement with a partial head, daylight and artificial lighting. Center, lean, straighten, hold a side lane, then stop the camera. Verify stale movement ceases and the camera indicator clears.
+- In Gravel, compare assist on and off, follow a fork, turn back, and ride over loose ground. Switch camera views, hold and release Brake, and confirm the bike remains independent of the virtual brake. Verify effort offsets and baseline restoration using the bike display.
 - Ride a complete timed course. Check both forks, overtaking, bottles, gate colors and final ranking. Profile a crowded scene on the intended device. Check portrait, landscape, touch reach, fullscreen exit and installed app updates. Report hardware checks separately from simulations.
 
 ## Releases

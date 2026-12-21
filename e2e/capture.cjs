@@ -25,7 +25,8 @@ async function run(){
     fs.mkdirSync(shots,{recursive:true})
     const errors=[]
     const page = await browser.newPage({viewport:{width:1440,height:1100}})
-    page.setDefaultTimeout(20000)
+    page.setDefaultTimeout(45000)
+    page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text().slice(-800))})
     page.on('pageerror',e=>errors.push(String(e)))
     page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
     await page.goto(url)
@@ -62,7 +63,7 @@ async function run(){
     const views=[]
     const capture=async (name,title)=>{
       const {width,height}=page.viewportSize()
-      const overflow=await page.evaluate(()=>[...document.querySelectorAll('html,header,.grid article,.racebar,.gamebar,.training,footer')]
+      const overflow=await page.evaluate(()=>[...document.querySelectorAll('html,header,.grid article,.racebar,.gravelbar,.gamebar,.training,footer')]
         .filter(el=>el.scrollWidth>el.clientWidth+1||el.scrollHeight>el.clientHeight+1).map(el=>el.id||el.className||el.tagName))
       assert.deepEqual(overflow,[],name+' has overflow '+overflow)
       const image=await page.screenshot({path:path.join(shots,name+'.png')})
@@ -171,6 +172,76 @@ async function run(){
         assert.equal(await page.locator('#course').isDisabled(),true)
       }
     }
+    // Advance the same fixed-step equations to specific views, then hold
+    // the pose while software WebGL renders and captures the frame.
+    await page.evaluate(()=>{
+      const step=GravelPhysics.step
+      const makeCockpit=createGravelCockpit
+      createGravelCockpit=(...args)=>{
+        const draw=makeCockpit(...args)
+        return (r,w,h,active)=>{
+          window.cockpitMoving=active
+          draw(r,w,h,active)
+        }
+      }
+      GravelPhysics.step=(r,h,input,w)=>{
+        if(window.trailSteps){
+          const {duration,turn}=window.trailSteps
+          for(let i=0;i<duration*120;i++){
+            step(r,h,{...input,lean:i>=(duration-turn)*120 ? .78 : 0},w)
+          }
+          window.trailSteps=null
+        }
+        window.solo=r
+        return r
+      }
+      document.querySelector('#gravelTab').click()
+    })
+    assert.equal(await page.locator('#pack').isVisible(),false)
+    assert.equal(await page.locator('.rank').isVisible(),false)
+    assert.equal(await page.locator('#riderCount').isDisabled(),true)
+    assert.equal(await page.locator('#gravelAssist').isChecked(),true)
+    const trails=[
+      ['meadow',1280,800,0,9,0,false,'Alpine meadow · tablet landscape'],
+      ['talus',915,412,1,7,.75,false,'Talus turn · phone landscape'],
+      ['handlebars',1280,800,1,13,0,true,'Ridge cockpit · tablet landscape'],
+      ['forest',412,915,2,7,0,true,'Amber forest · phone portrait'],
+      ['singletrack',800,1280,0,17,0,false,'Trail junction · tablet portrait']
+    ]
+    for(const [name,width,height,region,duration,turn,first,title] of trails){
+      await page.setViewportSize({width,height})
+      await page.evaluate(({region,duration,turn,first})=>{
+        const el=id=>document.getElementById(id)
+        el('gravelRegion').value=region
+        el('restart').click()
+        if(el('world').classList.contains('first-person')!==first)el('viewToggle').click()
+        window.trailSteps={duration,turn}
+        el('play').click()
+      },{region,duration,turn,first})
+      await page.waitForFunction(()=>window.trailSteps===null&&document.querySelector('#gravelRegion').disabled)
+      assert(await page.evaluate(()=>solo.d>12&&solo.speed>0&&document.querySelector('#scene').width===document.querySelector('#world').clientWidth))
+      assert.equal(await page.locator('#play').innerText(),'Pause ride')
+      assert.equal(await page.locator('#trailMap').isVisible(),true)
+      await capture('gravel-'+name,title)
+      if(first){
+        assert.equal(await page.evaluate(()=>window.cockpitMoving),true)
+        await page.evaluate(()=>document.querySelector('#play').click())
+        await page.waitForFunction(()=>window.cockpitMoving===false&&document.querySelector('#kph').textContent==='0')
+      }
+    }
+    await page.evaluate(()=>{
+      window.trailSteps={duration:4,turn:0}
+      document.querySelector('#gravelBrake').dispatchEvent(new KeyboardEvent('keydown',{key:' '}))
+    })
+    await page.waitForFunction(()=>window.trailSteps===null)
+    assert.equal(await page.evaluate(()=>solo.speed),0)
+    await page.evaluate(()=>{
+      document.querySelector('#gravelBrake').dispatchEvent(new KeyboardEvent('keyup',{key:' '}))
+      document.querySelector('#gameTab').click()
+    })
+    await page.waitForFunction(()=>document.querySelector('#pack').offsetWidth>0)
+    assert.equal(await page.locator('#course').inputValue(),'6')
+    assert.equal(await page.locator('#gravelBrake').isVisible(),false)
     await page.evaluate(()=>document.querySelector('#consoleTab').click())
     require('./gallery.cjs')(shots,views)
     await page.context().setOffline(true)

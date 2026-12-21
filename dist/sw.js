@@ -2,6 +2,7 @@ const prefix = 'swayspoke-' + self.registration.scope + '-'
 const version = prefix + 'BUILD_REVISION'
 const files = [
   './', 'index.html', 'app.js', 'camera.js', 'race.js', 'ride.js', 'scenery.js',
+  'gravel-world.js', 'gravel-physics.js', 'gravel-sky.js', 'gravel-flora.js', 'gravel-rider.js', 'gravel-render.js', 'gravel-mode.js',
   'ride.css', 'pwa.js', 'three.min.js', 'road.png', 'manifest.webmanifest',
   'icons/mark.svg', 'icons/180.png', 'icons/192.png', 'icons/512.png'
 ]
