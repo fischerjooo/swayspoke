@@ -67,7 +67,7 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 <canvas id="trailMap" width="168" height="168" aria-label="Nearby trails, facing the direction of travel"></canvas>
 <div id="terrainInfo"><strong id="groundName">Hardpack</strong><span id="slopeNow"></span><small id="climbNow"></small></div>
 <div id="result" hidden><h2 id="placing"></h2><p id="summary"></p><button class="primary" id="again">Race again</button></div>
-<div class="leanbar"><i></i></div><div id="gameNote" role="status">Enable camera to steer</div>
+<div class="leanbar" id="steerBar" aria-hidden="true"><i></i></div><div id="gameNote" role="status">Enable camera to steer</div>
 </div>
 <div class="gamebar"><button id="play" class="primary">Enable camera</button><button id="restart">Reset race</button>
 <label class="switch"><input id="manual" type="checkbox"> Demo speed</label>
@@ -96,6 +96,7 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 <label class="hillConfig">Hill effort limit<select id="hillLimit"><option value="0">Off</option><option value="1">±1 level</option><option value="2">±2 levels</option><option value="3" selected>±3 levels</option></select></label>
 <p>In Gravel and on ▲ routes, effort follows the slope relative to your starting level. A manual adjustment sets a new base once confirmed. Automatic changes resume at the next slope band. Choose Off to keep effort fixed.</p>
 <h2>Camera steering</h2><p>Lean gently both ways. Return to your usual riding posture and tap Center here. Center to stop turning. In Gravel, Trail assist follows bends while you stay centered. Video stays on this device. The green Config button means your camera is on. Turn it off here when you finish.</p>
+<p>With Demo speed on, drag the green steering dot or focus it and hold ← or →. Release to go straight or resume camera steering.</p>
 <div class="preview" id="preview"><video id="webcam" muted playsinline autoplay></video><span id="offLabel">Camera off</span><div id="focusBand"></div><span id="neutralBand"></span><i id="centerLine"></i><i id="tracker"></i></div>
 <div class="leanbar"><i></i></div>
 <p id="tracking" role="status">Enable your camera to preview steering.</p>
@@ -104,4 +105,4 @@ select{appearance:none;padding-right:32px!important;background-image:linear-grad
 <label class="switch"><input type="checkbox" id="reverse"> Reverse steering</label>
 <p>Increase Smoothing to suppress jitter. Reduce it for quicker steering. Use full height for automatic tracking, or narrow the tracking area around your head. Keep the background still.</p><small id="buildLabel"></small>
 </dialog>
-<script src="app.js?v=6"></script><script src="camera.js?v=9"></script><script src="three.min.js"></script><script src="race.js?v=9"></script><script src="scenery.js?v=9"></script><script src="gravel-world.js?v=10"></script><script src="gravel-physics.js?v=10"></script><script src="gravel-sky.js?v=10"></script><script src="gravel-flora.js?v=10"></script><script src="gravel-rider.js?v=10"></script><script src="gravel-render.js?v=10"></script><script src="gravel-mode.js?v=10"></script><script src="ride.js?v=9"></script><script src="pwa.js"></script></html>
+<script src="app.js?v=6"></script><script src="camera.js?v=9"></script><script src="three.min.js"></script><script src="race.js?v=9"></script><script src="scenery.js?v=9"></script><script src="gravel-world.js?v=10"></script><script src="gravel-crash.js?v=11"></script><script src="gravel-physics.js?v=10"></script><script src="gravel-sky.js?v=10"></script><script src="gravel-flora.js?v=10"></script><script src="gravel-rider.js?v=10"></script><script src="gravel-render.js?v=10"></script><script src="gravel-mode.js?v=10"></script><script src="ride.js?v=9"></script><script src="pwa.js"></script></html>

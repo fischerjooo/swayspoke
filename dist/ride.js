@@ -359,6 +359,88 @@ function createRide(){
  return {render,offroad}
 }
 
+// Only Demo speed may override camera steering. Keep the preview independent.
+function demoSteering(manual){
+ const bar=$('steerBar')
+ let pointer=null,key=null,override=null,shown=null
+ const camera=()=>steering.active&&steering.tracked?steering.value:0
+ function paint(value){
+   const percent=Math.round(value*100)
+   if(percent===shown)return
+   shown=percent
+   bar.style.setProperty('--axis',percent/100)
+   bar.setAttribute('aria-valuenow',percent)
+   bar.setAttribute('aria-valuetext',percent===0?'Straight':Math.abs(percent)+'% '+(percent<0?'left':'right'))
+ }
+ function hold(value){
+   override=value
+   bar.classList.add('held')
+   paint(value)
+ }
+ function release(){
+   if(override===null)return
+   const id=pointer
+   key=pointer=override=null
+   if(id!==null&&bar.hasPointerCapture(id))bar.releasePointerCapture(id)
+   bar.classList.remove('held')
+   paint(camera())
+ }
+ function drag(e){
+   if(e.pointerId!==pointer)return
+   const rect=bar.getBoundingClientRect()
+   const value=(e.clientX-rect.left-rect.width*.5)/Math.max(1,rect.width*.5-16)
+   hold(Math.abs(value)<.035?0:clamp(value,-1,1))
+ }
+ bar.onpointerdown=e=>{
+   if(!manual.checked||pointer!==null||e.button!==0)return
+   e.preventDefault()
+   key=null
+   pointer=e.pointerId
+   bar.setPointerCapture(pointer)
+   drag(e)
+ }
+ bar.onpointermove=drag
+ bar.onpointerup=bar.onpointercancel=bar.onlostpointercapture=e=>{if(e.pointerId===pointer)release()}
+ bar.oncontextmenu=e=>{if(manual.checked)e.preventDefault()}
+ const keys={ArrowLeft:-.65,ArrowRight:.65,Home:-1,End:1,' ':0}
+ bar.onkeydown=e=>{
+   if(!manual.checked||pointer!==null||!Object.hasOwn(keys,e.key))return
+   e.preventDefault()
+   key=e.key
+   hold(keys[key])
+ }
+ bar.onkeyup=e=>{if(e.key===key)release()}
+ bar.onblur=()=>{if(key!==null)release()}
+ window.addEventListener('blur',release)
+ document.addEventListener('visibilitychange',release)
+ function configure(){
+   release()
+   const active=manual.checked
+   $('speedBox').hidden=!active
+   bar.classList.toggle('touch',active)
+   if(active){
+     bar.removeAttribute('aria-hidden')
+     bar.tabIndex=0
+     bar.title='Drag to steer or hold the left and right arrow keys'
+     bar.setAttribute('aria-label','Demo steering')
+     bar.setAttribute('role','slider')
+     bar.setAttribute('aria-valuemin','-100')
+     bar.setAttribute('aria-valuemax','100')
+     paint(camera())
+   }else{
+     shown=null
+     bar.setAttribute('aria-hidden','true')
+     for(const attr of ['tabindex','title','role','aria-label','aria-valuemin','aria-valuemax','aria-valuenow','aria-valuetext'])bar.removeAttribute(attr)
+   }
+ }
+ configure()
+ return {configure,release,read(){
+   const value=override??camera()
+   if(manual.checked)paint(value)
+   return value
+ }}
+}
+
 ;(()=>{
  let firstPerson=false
  $('viewToggle').onclick=()=>{
@@ -370,6 +452,7 @@ function createRide(){
  $('world').classList.toggle('first-person',firstPerson)
  }
  const manual=$('manual'),difficulty=$('difficulty'),course=$('course'),duration=$('minutes')
+ const demoSteer=demoSteering(manual)
  courses.forEach(([name],i)=>course.add(new Option((courses[i][2]?"▲ ":"")+name,i)))
  const dots=jerseys.map(color=>{
  const dot=document.createElement('i')
@@ -405,7 +488,7 @@ function createRide(){
  $('nextSlope').textContent=upcoming+' in '+remaining+' m'
  $('profilePoint').setAttribute('cx',4+(r.d-chartStart)/10)
  $('profilePoint').setAttribute('cy',22-(elevation(r.d)-chartLow)*chartScale)
- $('hillStatus').textContent=hillStatus(manual.checked)
+ $('hillStatus').textContent=manual.checked?'Drag to steer':hillStatus(false)
  }
  function clock(s){return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
  let r=newRace(+difficulty.value),ride,onRide=false,running=false,last=0,frame=0,lastBurst=0,particles=[]
@@ -432,6 +515,7 @@ function createRide(){
  const expedition=createGravelMode()
  let gravel=false
  function screen(show,free=false){
+ demoSteer.release()
  if(!show||gravel!==free){
    running=false;hillEffort(null);expedition.release()
    ctx.clearRect(0,0,party.width,party.height)
@@ -467,10 +551,10 @@ function createRide(){
  $('gravelTab').onclick=()=>screen(true,true)
  $('gravelRegion').onchange=()=>{running=false;expedition.reset()}
  $('pace').oninput=()=>$('paceOut').textContent=$('pace').value+' km/h'
- manual.onchange=()=>{hillEffort(null);$('speedBox').hidden=!manual.checked}
+ manual.onchange=()=>{hillEffort(null);demoSteer.configure()}
  $('play').onclick=async()=>{
- if(running){running=false;hillEffort(null);return}
- if(!steering.active){
+ if(running){running=false;demoSteer.release();hillEffort(null);return}
+ if(!manual.checked&&!steering.active){
  $('play').disabled=true
  const ok=await steering.start()
  $('play').disabled=false
@@ -479,6 +563,7 @@ function createRide(){
  running=onRide
  }
  function reset(){
+ demoSteer.release()
  hillEffort(null)
  if(bike){bike.hillOverride=false;bike.hillHold=null}
  running=false
@@ -502,6 +587,7 @@ function createRide(){
  difficulty.onchange=course.onchange=duration.onchange=reset
  $('again').onclick=reset
  $('restart').onclick=()=>{
+ demoSteer.release()
  if(gravel){running=false;expedition.reset();return}
  reset()
  }
@@ -517,14 +603,15 @@ function createRide(){
  if(!onRide)return
  const dt=Math.max(0,Math.min(1,(now-last)/1000))
  last=now
- if($('settings').open||document.hidden){hillEffort(null);frame=requestAnimationFrame(loop);return}
+ if($('settings').open||document.hidden){demoSteer.release();hillEffort(null);frame=requestAnimationFrame(loop);return}
  const power=!demo&&bike&&fresh('power')?data.power:null
  const live=Number.isFinite(power)
  const drive=manual.checked?+$('pace').value:live?Math.min(65,speedFor(power)):0
- if(!steering.active&&running)running=false
- const ready=steering.active&&steering.tracked
+ if(!manual.checked&&!steering.active&&running)running=false
+ const ready=manual.checked||steering.active&&steering.tracked
+ const lean=demoSteer.read()
  if(gravel){
-   expedition.frame({dt,running,ready,power,live,manual:manual.checked,pace:+$('pace').value,ride,firstPerson,clock})
+   expedition.frame({dt,running,ready,lean,power,live,manual:manual.checked,pace:+$('pace').value,ride,firstPerson,clock})
    frame=requestAnimationFrame(loop);return
  }
  const active=running&&ready&&(manual.checked||live&&bike.session!=='Paused'&&bike.session!=='Stopped')&&(r.seconds>0||drive>0)
@@ -533,10 +620,10 @@ function createRide(){
  $('riderCount').disabled=true
  $('fieldHint').hidden=false
  const steps=Math.max(1,Math.ceil(dt*60))
- for(let i=0;i<steps;i++)raceStep(r,dt/steps,drive,steering.value,!manual.checked&&fresh('cadence')?data.cadence:null)
+ for(let i=0;i<steps;i++)raceStep(r,dt/steps,drive,lean,!manual.checked&&fresh('cadence')?data.cadence:null)
  if(r.finish)finish()
  }
- $('play').textContent=running?'Pause race':!steering.active?'Enable camera':r.seconds?'Resume race':'Start race'
+ $('play').textContent=running?'Pause race':!manual.checked&&!steering.active?'Enable camera':r.seconds?'Resume race':'Start race'
  const grade=gradient(r.d)
  hillEffort(active&&!r.finish&&!manual.checked&&courses[r.level][2]?hillOffset(grade):null)
  showHill(grade)
@@ -556,7 +643,7 @@ function createRide(){
  const drinks=junction.names[1]+' ×'+junction.count+' H₂O'
  const choice=junction.fast<0?[shortcut,drinks]:[drinks,shortcut]
  const flash=r.seconds<r.until
- const note=r.finish?'':!steering.active?'Enable camera to steer':!ready?'Lean gently left and right':!running?r.seconds?'Race paused':'Ready to race':!manual.checked&&!live?'Waiting for bike watts · or choose Demo speed':!manual.checked&&['Paused','Stopped'].includes(bike.session)?'Start bike training to continue':flash?r.banner:drive===0?(manual.checked?'Increase demo speed':'Pedal to move'):stage> -52&&stage<0?'← '+choice[0]+'   /   '+choice[1]+' →':gapAt(r.d)>0&&stage<18?choice[r.x<0?0:1]:''
+ const note=r.finish?'':!manual.checked&&!steering.active?'Enable camera to steer':!ready?'Lean gently left and right':!running?r.seconds?'Race paused':'Ready to race':!manual.checked&&!live?'Waiting for bike watts · or choose Demo speed':!manual.checked&&['Paused','Stopped'].includes(bike.session)?'Start bike training to continue':flash?r.banner:drive===0?(manual.checked?'Increase demo speed':'Pedal to move'):stage> -52&&stage<0?'← '+choice[0]+'   /   '+choice[1]+' →':gapAt(r.d)>0&&stage<18?choice[r.x<0?0:1]:''
  $('gameNote').style.color=flash&&running?r.tint:'white'
  $('gameNote').textContent=note;$('gameNote').hidden=!note
  frame=requestAnimationFrame(loop)

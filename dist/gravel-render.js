@@ -22,7 +22,7 @@ function createGravelGround(T,scene,world){
  tex.wrapS=tex.wrapT=T.RepeatWrapping
  tex.generateMipmaps=true;tex.minFilter=T.LinearMipMapLinearFilter;tex.magFilter=T.LinearFilter;tex.needsUpdate=true
  const material=new T.ShaderMaterial({
-   uniforms:{grain:{value:tex},bike:{value:new T.Vector4()},riderShade:{value:new T.Vector3()}},
+   uniforms:{grain:{value:tex},bike:{value:new T.Vector4()},riderShade:{value:new T.Vector3()},bodyShade:{value:new T.Vector4()}},
    transparent:true,
    vertexShader:`
     attribute vec4 info;
@@ -36,6 +36,7 @@ function createGravelGround(T,scene,world){
     uniform sampler2D grain;
     uniform vec4 bike;
     uniform vec3 riderShade;
+    uniform vec4 bodyShade;
     // Ground shading follows both contact patches across banks and crests.
     float softOval(vec2 q,vec2 size){
       vec2 uv=q/size;
@@ -76,6 +77,10 @@ function createGravelGround(T,scene,world){
         float frame=softOval(local-vec2(dot(riderShade.xy,vec2(-bike.w,bike.z)),dot(riderShade.xy,bike.zw))*.39,vec2(.32,1.06));
         color*=1.-min(.68,.32*body+.39*tyre+.25*max(person,frame))*riderShade.z;
       }
+      if(bodyShade.w>0.){
+        vec2 q=p.xz-bodyShade.xy;
+        color*=1.-.49*softOval(q,vec2(.79,.77))*bodyShade.w;
+      }
       gl_FragColor=vec4(mix(color,vec3(.706,.745,.764),smoothstep(32.,146.,dist)),1.-smoothstep(107.,143.,dist));
     }`
  })
@@ -115,6 +120,16 @@ function createGravelGround(T,scene,world){
    material.uniforms.bike.value.set(r.x,-r.s,fx,-fs)
    const air=Math.max(0,r.y-world.height(r.x,r.s))
    material.uniforms.riderShade.value.set(.94+fs*r.roll,.54+fx*r.roll,1/(1+air*1.35))
+   const shade=material.uniforms.bodyShade.value
+   if(r.crash){
+     const {front,rear,chest,pelvis}=r.crash.points
+     const x=(chest.x+pelvis.x)*.5,s=(chest.s+pelvis.s)*.5
+     const lift=Math.max(0,pelvis.y-world.height(x,s)-.2)
+     shade.set(x,-s,0,1/(1+lift*1.7))
+     const u=front.x-rear.x,v=front.s-rear.s,length=Math.hypot(u,v)||1
+     material.uniforms.bike.value.set((front.x+rear.x)*.5,-(front.s+rear.s)*.5,u/length,-v/length)
+     material.uniforms.riderShade.value.set(.08,.04,.48)
+   }else shade.w=0
    const cell=(n,last)=>Math.abs(n-(last+.5)*32)<20?last:Math.floor(n/32)
    const x=cell(r.x,lastX),s=cell(r.s,lastS)
    const initial=lastX==null
@@ -171,11 +186,19 @@ function createGravelDust(T,scene,world){
  })
  const wake=new T.Points(geometry,material)
  wake.frustumCulled=false;wake.renderOrder=3;scene.add(wake)
- let last=0,id=0,emit=0
+ let last=0,id=0,emit=0,impact=null
  return function(r,first){
    const dt=Math.max(0,Math.min(.1,r.seconds-last));last=r.seconds
    wake.visible=!first
    if(first){particles.length=0;return}
+   if(r.crash&&r.crash!==impact){
+     impact=r.crash
+     for(let i=0;i<26&&particles.length<limit;i++){
+       const angle=world.hash(++id,45)*Math.PI*2,speed=.6+world.hash(id,46)*1.6
+       particles.push({x:r.x,z:-r.s,y:r.y+.14,vx:speed*Math.sin(angle),vz:speed*Math.cos(angle),
+         vy:1.55*world.hash(id,12),t:0,alpha:.31})
+     }
+   }
    const strength=Math.min(1,r.speed*.13)*(.32+r.surface.rough*.6+r.slip+r.braking)
    if(r.rearContact&&r.speed>1)emit+=dt*strength*66
    const fx=Math.sin(r.yaw),fs=Math.cos(r.yaw)
@@ -211,16 +234,60 @@ function createGravelView(T,renderer,world){
  const dust=createGravelDust(T,scene,world)
  const rider=createGravelRider(T,scene),flora=createGravelFlora(T,scene,world)
  const {sin,cos,max,min,exp}=Math
- let yaw=0,y=0,pitch=0,previous=null,mode=null
+ let yaw=0,y=0,pitch=0,previous=null,mode=null,fall=null,side=0
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+ const focus=new T.Vector3()
+ // Pick a clear side of the impact, avoiding trunks or rocks along the sight line.
+ function vantage(r){
+   let best=Infinity,angle=0
+   const obstacles=world.obstacles(r.x,r.s)
+   for(const a of [-1.12,1.12,-.7,.7,-1.56,1.56,-.32,.32,0]){
+     const fx=sin(r.yaw+a),fs=cos(r.yaw+a)
+     let score=Math.abs(Math.abs(a)-1.12)*.5
+     for(const o of obstacles){
+       const x=r.x-o.x,s=r.s-o.s,d=x*fx+s*fs
+       if(d<0||d>5+o.radius)continue
+       const margin=Math.abs(x*fs-s*fx)-o.radius
+       if(margin<.75&&o.height>.6+d*.36)score+=.75-margin
+     }
+     score+=.45*Math.max(0,world.height(r.x-4*fx,r.s-4*fs)-r.y-1)
+     if(score<best){best=score;angle=a}
+   }
+   return angle
+ }
+ function trackFall(r,dt){
+   const c=r.crash,{pelvis,chest,front,rear}=c.points
+   const begin=c!==fall
+   if(begin){fall=c;side=vantage(r)}
+   const spread=Math.hypot(pelvis.x-front.x,pelvis.s-front.s)
+   const x=.36*(chest.x+pelvis.x)+.14*(front.x+rear.x)
+   const s=.36*(chest.s+pelvis.s)+.14*(front.s+rear.s)
+   const target=.34*(chest.y+pelvis.y)+.16*(front.y+rear.y)+.14
+   const t=begin?1:1-exp(-Math.min(.5,dt)*13)
+   focus.x+=(x-focus.x)*t;focus.y+=(target-focus.y)*t;focus.z+=(-s-focus.z)*t
+   const pull=reduced?1:1-exp(-3.6*c.time)
+   const angle=r.yaw+side*(.35+.65*pull)
+   const d=3.08+min(5.5,spread*(camera.aspect<1?.89:.39))+.38*pull
+   const cx=focus.x-sin(angle)*d,cs=-focus.z-cos(angle)*d
+   const elevation=max(world.height(cx,cs)+1.15,focus.y+1.04+pull*1.32+spread*.18)
+   camera.position.set(cx,elevation,-cs)
+   camera.lookAt(focus)
+ }
  return {
    render(r,dt,first,w,h){
      ground(r);flora(r);rider.update(r,dt,first);dust(r,first)
-     const reset=r!==previous||first!==mode
+     const reset=r!==previous||first!==mode||!!fall!==!!r.crash
      if(reset||camera.aspect!==w/h){
        camera.aspect=w/h;camera.fov=first?(w<h?83:68):(w<h?72:56)
        camera.updateProjectionMatrix()
      }
      previous=r;mode=first
+     if(r.crash){
+       trackFall(r,dt)
+       sky(camera,r.seconds);renderer.render(scene,camera)
+       return
+     }
+     fall=null
      const follow=reset?1:1-exp(-dt*(first?12:6.5))
      const diff=r.yaw-yaw
      yaw+=Math.atan2(sin(diff),cos(diff))*follow
@@ -239,8 +306,11 @@ function createGravelView(T,renderer,world){
      const cx=r.x-fx*distance,cs=r.s-fs*distance
      const eye=max(world.height(cx,cs)+1.16,y+(first?1.57:2.08)-pitch*distance*.74)
      camera.position.set(cx,eye,-cs)
-     const fall=first?.118:.142
-     camera.lookAt(cx+fx*8,eye+8*(pitch*.60-fall),-cs-fs*8)
+     // The fork compresses under braking, the rider leans into the turn.
+     const dip=reduced?0:(r.braking*.028+r.impact*.013+r.compression*.17)
+     const tilt=(first?.118:.142)+dip*(first?1:.36)
+     const lead=(reduced?0:r.yawRate)*(first?.83:.55)
+     camera.lookAt(cx+fx*8+fs*lead,eye+8*(pitch*.60-tilt),-cs-fs*8+fx*lead)
      camera.rotateZ(-r.roll*(first?.23:.06))
      sky(camera,r.seconds)
      renderer.render(scene,camera)

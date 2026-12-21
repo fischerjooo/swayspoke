@@ -24,7 +24,7 @@ async function run(){
     const shots = path.join(root,'screenshots')
     fs.mkdirSync(shots,{recursive:true})
     const errors=[]
-    const page = await browser.newPage({viewport:{width:1440,height:1100}})
+    const page = await browser.newPage({viewport:{width:1440,height:1100},hasTouch:true})
     page.setDefaultTimeout(45000)
     page.on('console',m=>{if(m.type()==='error'&&/shader|WebGLProgram/i.test(m.text()))errors.push(m.text().slice(-800))})
     page.on('pageerror',e=>errors.push(String(e)))
@@ -45,7 +45,9 @@ async function run(){
       await page.setViewportSize({width,height})
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&document.documentElement.scrollHeight<=innerHeight+1),'Overflow at '+width)
     }
+    assert.equal(await page.isChecked('#manual'),false)
     await page.click('#demo')
+    assert.equal(await page.isChecked('#manual'),true)
     await page.click('#plus')
     assert.equal(await page.locator('#level').textContent(),'13')
     await page.click('#minus')
@@ -95,6 +97,8 @@ async function run(){
       await page.click('#done')
     }
     await page.setViewportSize({width:1440,height:1100})
+    await page.click('#demo')
+    assert.equal(await page.isChecked('#manual'),false)
     await page.click('#gameTab')
     await page.waitForFunction(()=>document.querySelector('#scene').width>500)
     assert.equal(await page.locator('#play').isDisabled(),false)
@@ -107,9 +111,24 @@ async function run(){
     const toggle=page.locator('#viewToggle')
     assert.equal(await toggle.getAttribute('aria-label'),'Switch to first person')
     await capture('race','Race start · desktop')
-    // Synthetic neutral steering and accelerated simulation live only in this test page.
+    // Use Chromium touch input so pointer capture, cancellation and release run
+    // through the browser. Neither demo needs a camera permission prompt.
+    const touches=await page.context().newCDPSession(page)
+    const bar=page.locator('#steerBar')
+    const touch=async(type,amount=0)=>{
+      const {x,y,width,height}=await bar.boundingBox()
+      const point={x:x+width*.5+amount*(width*.5-16),y:y+height*.5,id:1}
+      const touchPoints=['touchEnd','touchCancel'].includes(type)?[]:[point]
+      await touches.send('Input.dispatchTouchEvent',{type,touchPoints})
+    }
+    await touch('touchStart',-.9)
+    await page.waitForFunction(()=>+document.getElementById('steerBar').getAttribute('aria-valuenow')<-80)
+    await touch('touchMove',1.8)
+    await page.waitForFunction(()=>+document.getElementById('steerBar').getAttribute('aria-valuenow')===100)
+    await touch('touchCancel')
+    assert.equal(await bar.getAttribute('aria-valuenow'),'0')
+    // Accelerated simulation lives only in this test page.
     await page.evaluate(()=>{
-      Object.defineProperties(steering,{active:{get:()=>true},tracked:{get:()=>true},value:{get:()=>0}})
       const startRace=newRace
       newRace=(...args)=>startRace(...args,412)
       const simulate=raceStep
@@ -185,10 +204,11 @@ async function run(){
         }
       }
       GravelPhysics.step=(r,h,input,w)=>{
+        window.lastLean=input.lean
         if(window.trailSteps){
-          const {duration,turn}=window.trailSteps
+          const {duration,turn,lean}=window.trailSteps
           for(let i=0;i<duration*120;i++){
-            step(r,h,{...input,lean:i>=(duration-turn)*120 ? .78 : 0},w)
+            step(r,h,{...input,lean:lean??(i>=(duration-turn)*120 ? .78 : 0)},w)
           }
           window.trailSteps=null
         }
@@ -237,8 +257,47 @@ async function run(){
     assert.equal(await page.evaluate(()=>solo.speed),0)
     await page.evaluate(()=>{
       document.querySelector('#gravelBrake').dispatchEvent(new KeyboardEvent('keyup',{key:' '}))
-      document.querySelector('#gameTab').click()
+      document.querySelector('#restart').click()
+      document.querySelector('#viewToggle').click()
+      window.trailSteps={duration:7,turn:0}
+      document.querySelector('#play').click()
     })
+    await page.waitForFunction(()=>!window.trailSteps&&window.cockpitMoving)
+    await page.setViewportSize({width:1024,height:690})
+    await page.waitForFunction(()=>document.querySelector('#scene').width===document.querySelector('#world').clientWidth)
+    await touch('touchStart',.72)
+    await page.waitForFunction(()=>window.lastLean>.69&&window.lastLean<.75)
+    const advanceRide=async(duration,lean=0)=>{
+      await page.evaluate(arg=>{window.trailSteps=arg},{duration,lean})
+      await page.waitForFunction(()=>window.trailSteps===null)
+    }
+    await advanceRide(1,.72)
+    await capture('gravel-touch','Touch steering · first person')
+    await touch('touchEnd')
+    await page.waitForFunction(()=>window.lastLean===0)
+    await advanceRide(3.75,.72)
+    assert.equal(await page.locator('#groundName').innerText(),'Rock impact')
+    assert.match(await page.locator('#slopeNow').innerText(),/Remount/)
+    const impactDistance=await page.evaluate(()=>solo.d)
+    await capture('gravel-impact','Over the bars · rock impact')
+    await advanceRide(.4)
+    assert(await page.evaluate(()=>Math.abs(solo.crash.points.chest.s-solo.crash.points.rear.s)>.5||
+      Math.abs(solo.crash.points.chest.x-solo.crash.points.rear.x)>.5))
+    await capture('gravel-tumble','Rider and bike · mid-fall')
+    await advanceRide(1.9)
+    assert(await page.evaluate(()=>!solo.crash&&solo.crashes===1&&solo.speed>0&&window.cockpitMoving))
+    assert.ok(await page.evaluate(()=>solo.d)>impactDistance)
+    assert.equal(await page.evaluate(()=>steering.active),false)
+    await page.evaluate(()=>{
+      Object.defineProperties(steering,{active:{get:()=>true},tracked:{get:()=>true},value:{get:()=>-.4}})
+    })
+    await touch('touchStart',.92)
+    await page.waitForFunction(()=>window.lastLean>.8)
+    await touch('touchEnd')
+    await page.waitForFunction(()=>window.lastLean===-.4)
+    await page.uncheck('#manual')
+    assert.equal(await bar.getAttribute('role'),null)
+    await page.evaluate(()=>document.querySelector('#gameTab').click())
     await page.waitForFunction(()=>document.querySelector('#pack').offsetWidth>0)
     assert.equal(await page.locator('#course').inputValue(),'6')
     assert.equal(await page.locator('#gravelBrake').isVisible(),false)

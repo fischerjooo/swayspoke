@@ -33,7 +33,8 @@ function createGravelRider(T,scene){
  }
  const carbon=0x102032,ink=0x101521,rubber=0x1e222b,silver=0x9cafbd,cream=0xfff8df
  const teal=0x10d5b6,deep=0x037384,gold=0xf5b650,red=0xfa3f18,redDark=0xb72412,skin=0xad6344
- const front=node(rig,0,0,-.58),rear=node(rig,0,0,.58),wheels=[]
+ const bike=node(rig)
+ const front=node(bike,0,0,-.58),rear=node(bike,0,0,.58),wheels=[]
  const tyre=new T.TorusGeometry(.333,.032,10,52),rim=new T.TorusGeometry(.303,.013,6,48)
  for(const axle of [front,rear]){
    const w=node(axle,0,.365,0)
@@ -52,7 +53,7 @@ function createGravelRider(T,scene){
      block(w,ink,0,.361*cos(a),.361*sin(a),.063,.013,.024).rotation.x=a
    }
  }
- const frame=node(rig)
+ const frame=node(bike)
  const bb=[0,.328,.072],seat=[0,.802,.192],stem=[0,.89,-.368]
  tube(frame,teal,.035,bb,stem)
  tube(frame,teal,.026,seat,stem)
@@ -81,21 +82,21 @@ function createGravelRider(T,scene){
    tube(front,gold,.017,[s*.068,.682,.12],[s*.068,.831,.177])
    tube(front,carbon,.026,[s*.068,.831,.177],[0,.83,.18])
    tube(bars,teal,.024,[s*.26,.017,-.1],[s*.36,.017,-.1])
-   const hand=node(bars,s*.301,.024,-.1)
+   const hand=node(rig)
    orb(hand,ink,0,0,0,.057,.048,.063)
    block(hand,teal,0,.041,0,.065,.016,.045)
-   const foot=node(frame)
-   block(foot,carbon,0,-.086,-.043,.11,.015,.082)
+   const foot=node(rig)
+   const pedal=block(frame,carbon,0,0,0,.11,.015,.082)
    orb(foot,cream,0,-.035,-.035,.059,.049,.14)
    orb(foot,carbon,0,-.063,-.035,.061,.022,.143)
    block(foot,red,0,-.031,.1,.049,.028,.012)
-   legs.push({s,foot,crank:tube(frame,carbon,.016),thigh:tube(frame,carbon,.092,null,null,taper),
-     knee:orb(frame,ink,0,0,0,.076,.084,.076),calf:tube(frame,skin,.061,null,null,taper),
-     sock:tube(frame,cream,.054,null,null,taper),cuff:tube(frame,teal,.056)})
-   arms.push({s,hand,sleeve:tube(frame,red,.073,null,null,taper),elbow:orb(frame,ink,0,0,0,.056,.06,.058),
-     arm:tube(frame,skin,.051,null,null,taper),wrist:tube(frame,ink,.047)})
+   legs.push({s,foot,pedal,crank:tube(frame,carbon,.016),thigh:tube(rig,carbon,.092,null,null,taper),
+     knee:orb(rig,ink,0,0,0,.076,.084,.076),calf:tube(rig,skin,.061,null,null,taper),
+     sock:tube(rig,cream,.054,null,null,taper),cuff:tube(rig,teal,.056)})
+   arms.push({s,hand,sleeve:tube(rig,red,.073,null,null,taper),elbow:orb(rig,ink,0,0,0,.056,.06,.058),
+     arm:tube(rig,skin,.051,null,null,taper),wrist:tube(rig,ink,.047)})
  }
- const body=node(frame),head=node(frame)
+ const body=node(rig),head=node(rig)
  orb(body,carbon,0,.025,0,.186,.134,.163)
  orb(body,redDark,0,.245,0,.182,.276,.14)
  orb(body,red,0,.369,.072,.162,.183,.091)
@@ -125,7 +126,7 @@ function createGravelRider(T,scene){
    orb(head,carbon,i*.042,.122-.009*i*i,.017,.013,.043,.115)
    orb(head,ink,i*.041,.061,.16-.006*i*i,.012,.024,.015)
  }
- const neck=tube(frame,skin,.069)
+ const neck=tube(rig,skin,.069)
  // Solve a two-link chain in the plane selected by the pole vector.
  const link=V(),pole=V(),base=V(),tip=V(),joint=V(),point=V()
  function solve(a,b,length1,length2,px,py,pz){
@@ -145,54 +146,112 @@ function createGravelRider(T,scene){
    batch.frustumCulled=false
    root.add(batch);batches.push({batch,list})
  }
- let crouch=0,stand=0
- function update(r,dt,firstPerson){
-   root.visible=!firstPerson
-   if(firstPerson)return
+ // The detached bike and torso each have their own orthonormal frame.
+ // Build those from solved points, so spinning the bike never spins the rider.
+ const basis=new T.Matrix4(),right=V(),vertical=V(),back=V()
+ function orient(o,y,x){
+   vertical.copy(y).normalize()
+   back.crossVectors(x,vertical).normalize()
+   right.crossVectors(vertical,back)
+   o.quaternion.setFromRotationMatrix(basis.makeBasis(right,vertical,back))
+ }
+ const pose={}
+ function fall(points){
+   for(const name in points){
+     const p=points[name]
+     ;(pose[name]??=V()).set(p.x,p.y,-p.s)
+   }
+   root.position.set(0,0,0);root.quaternion.identity();rig.quaternion.identity()
+   const p=pose
+   // The axle line and saddle determine the bike's plane even upside down.
+   back.subVectors(p.rear,p.front).normalize()
+   right.crossVectors(tmp.subVectors(p.seat,p.rear),back).normalize()
+   vertical.crossVectors(back,right)
+   bike.quaternion.setFromRotationMatrix(basis.makeBasis(right,vertical,back))
+   bike.position.lerpVectors(p.front,p.rear,.5).addScaledVector(vertical,-.365)
+   body.position.copy(p.pelvis)
+   head.position.copy(p.head)
+   pole.subVectors(p.shoulderR,p.shoulderL)
+   orient(body,link.subVectors(p.neck,p.pelvis),pole)
+   orient(head,link.subVectors(p.head,p.neck),pole)
+   head.rotateX(.48)
+   span(neck,p.neck,p.head)
+ }
+ let crouch=0,stand=0,counter=0
+ function ride(r,dt){
+   bike.position.set(0,0,0);bike.quaternion.identity()
    const impact=clamp(r.impact,0,1),compression=clamp(r.compression,-.04,.094)
    const roll=clamp(r.roll,-.95,.95)
    root.position.set(r.x,r.y,-r.s);root.rotation.set(r.pitch,-r.yaw,0,'YXZ')
    rig.rotation.z=-roll
-   front.rotation.y=bars.rotation.y=-r.steer
-   for(const wheel of wheels)wheel.rotation.x=-(r.wheelAngle??r.d/.365)
-   front.position.y=r.frontTravel||0
-   rear.position.y=r.rearTravel||0
-   for(const stay of stays){
-     stay.hub.y=rear.position.y+.365
-     span(stay.upper,stay.hub,stay.seat);span(stay.lower,stay.hub,stay.bb)
-   }
-   const pedal=r.phase,pumping=clamp(r.cadence/45,0,1)
+   const pumping=clamp(r.cadence/45,0,1)
    const climb=clamp(r.grade/10,0,1),down=clamp(-r.grade/10,0,1)
    const blend=1-Math.exp(-Math.min(dt,.1)*8)
-   stand+=(clamp(climb*pumping+down*.78+impact*.7+(r.airborne ? .8 : 0),0,1)-stand)*blend
-   crouch+=(clamp(impact+compression*5+r.slip*.35,0,1)-crouch)*blend
-   const sway=sin(pedal)*pumping
+   // Brace on hard braking, absorb landings and shift the hips opposite
+   // the lean when the tyres start sliding.
+   const brace=clamp((r.braking||0)*.62-(r.accel||0)*.08,0,1)
+   stand+=(clamp(climb*pumping+down*.78+impact*.7+brace*.6+(r.airborne ? .8 : 0),0,1)-stand)*blend
+   crouch+=(clamp(impact+compression*5+r.slip*.35+brace*.32,0,1)-crouch)*blend
+   counter+=(clamp(roll*(.064+.16*r.slip)+(r.rollRate||0)*.027,-.13,.13)-counter)*blend
+   const sway=sin(r.phase)*pumping
    const lift=stand*.068+sway*sway*.013
-   body.position.set(.03*sway*(stand+.35)-roll*.064,1.013+lift-.061*crouch,.187+down*.061-climb*.094+(r.braking||0)*.05)
+   body.position.set(.03*sway*(stand+.35)-counter,1.013+lift-.061*crouch,.187+down*.061-climb*.094+brace*.074)
    body.rotation.set(-.714-.15*crouch+.063*climb,.049*sway-r.steer*.13,.43*roll+.037*sway,'ZXY')
-   const local=(out,x,y,z)=>out.set(x,y,z).applyQuaternion(body.quaternion).add(body.position)
    local(base,0,.56,0)
    head.position.copy(base).add(point.set(0,.162-.029*crouch,-.111))
    head.rotation.set(-.075-r.pitch*.73,-r.steer*.7,.78*roll,'ZXY')
    span(neck,base,point.set(0,-.05,.014).add(head.position))
+ }
+ const local=(out,x,y,z)=>out.set(x,y,z).applyQuaternion(body.quaternion).add(body.position)
+ function update(r,dt,firstPerson){
+   root.visible=!firstPerson
+   if(firstPerson)return
+   const crash=r.crash
+   if(crash){fall(crash.points);stand=crouch=counter=0}
+   else ride(r,dt)
+   front.rotation.y=bars.rotation.y=crash?0:-r.steer
+   for(const wheel of wheels)wheel.rotation.x=-(r.wheelAngle??r.d/.365)
+   front.position.y=crash?0:r.frontTravel||0
+   rear.position.y=crash?0:r.rearTravel||0
+   for(const stay of stays){
+     stay.hub.y=rear.position.y+.365
+     span(stay.upper,stay.hub,stay.seat);span(stay.lower,stay.hub,stay.bb)
+   }
    for(const l of legs){
-     const s=l.s,p=pedal+(s<0?pi:0)
+     const s=l.s,p=r.phase+(s<0?pi:0)
      tip.set(s*.115,.33+.17*cos(p),.072-.17*sin(p))
+     l.pedal.position.copy(tip)
      span(l.crank,base.set(s*.09,.328,.072),tip)
-     l.foot.position.copy(tip).add(point.set(0,.085,.043))
-     l.foot.rotation.x=.14*sin(p-.45)
-     tip.copy(l.foot.position)
-     local(base,s*.104,.018,0)
-     solve(base,tip,.45,.44,.17*s,0,-1)
+     if(crash){
+       const side=s<0?'L':'R'
+       base.copy(pose['hip'+side]);joint.copy(pose['knee'+side]);tip.copy(pose['foot'+side])
+       l.foot.position.copy(tip)
+       orient(l.foot,link.subVectors(joint,tip),pole.subVectors(pose.hipR,pose.hipL))
+     }else{
+       l.foot.position.copy(tip).add(point.set(0,.085,.043))
+       l.foot.rotation.set(.14*sin(p-.45),0,0)
+       tip.copy(l.foot.position)
+       local(base,s*.104,.018,0)
+       solve(base,tip,.45,.44,.17*s,0,-1)
+     }
      span(l.thigh,base,joint);l.knee.position.copy(joint)
      span(l.calf,joint,point.lerpVectors(joint,tip,.64))
      point.lerpVectors(joint,tip,.61);span(l.sock,point,tip)
      span(l.cuff,point,base.lerpVectors(joint,tip,.65))
    }
    for(const a of arms){
-     local(base,a.s*.185,.493,0)
-     tip.copy(a.hand.position).applyQuaternion(bars.quaternion).add(bars.position)
-     solve(base,tip,.319,.316,a.s*.86,-.18,.54)
+     if(crash){
+       const side=a.s<0?'L':'R'
+       base.copy(pose['shoulder'+side]);joint.copy(pose['elbow'+side]);tip.copy(pose['hand'+side])
+       a.hand.quaternion.setFromUnitVectors(up,tmp.subVectors(joint,tip).normalize())
+       a.hand.rotateX(-pi/2)
+     }else{
+       local(base,a.s*.185,.493,0)
+       tip.set(a.s*.301,.024,-.1).applyQuaternion(bars.quaternion).add(bars.position)
+       a.hand.quaternion.copy(bars.quaternion)
+       solve(base,tip,.319,.316,a.s*.86,-.18,.54)
+     }
+     a.hand.position.copy(tip)
      span(a.sleeve,base,joint);a.elbow.position.copy(joint)
      span(a.arm,joint,tip);span(a.wrist,base.lerpVectors(joint,tip,.8),tip)
    }
